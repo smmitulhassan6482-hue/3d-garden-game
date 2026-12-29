@@ -52,7 +52,8 @@
       </div>
     </div>
 
-    <!-- বামপাশের জয়স্টিক -->
+        <!-- বামপাশের জয়স্টিক ও ১ নম্বর বাটন (দৌড়ানো) -->
+    <button id="btn-sprint" class="circle-btn sprint-btn" onclick="toggleSprint()">🏃</button>
     <div id="joystick-zone">
       <div id="joystick-stick"></div>
     </div>
@@ -67,12 +68,13 @@
       <div class="slot" id="slot-harvest" onclick="selectTool('harvest')">🧺</div>
     </div>
 
-    <!-- ডানপাশের অ্যাকশন বাটন (Free Fire স্টাইল) -->
+    <!-- ডানপাশের ২, ৩, ৪, ৫ নম্বর অ্যাকশন বাটন -->
     <div id="action-pad">
-      <button id="btn-jump" class="circle-btn jump-btn">🏃</button>
-      <button id="btn-plant" class="circle-btn plant-btn">🌱 Plant</button>
-      <button id="btn-harvest" class="circle-btn harvest-btn">🧺 Harvest</button>
-      <button id="btn-store" class="circle-btn store-btn" onclick="toggleShop()">🏪 Store</button>
+      <button id="btn-jump" class="circle-btn jump-btn" onclick="doJump()">⬆️</button>
+      <button id="btn-crouch" class="circle-btn crouch-btn" onclick="toggleCrouch()">🧎</button>
+      <button id="btn-prone" class="circle-btn prone-btn" onclick="toggleProne()">🛌</button>
+      <button id="btn-interact" class="circle-btn interact-btn" onclick="doInteract()">✋</button>
+      <button id="btn-store" class="circle-btn store-btn" onclick="toggleShop()">🏪</button>
     </div>
   </div>
 
