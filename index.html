@@ -3,44 +3,79 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>3D Garden World</title>
-  <link rel="stylesheet" href="style.css?v=200" />
+  <title>3D Free Garden</title>
+  <link rel="stylesheet" href="style.css?v=300" />
 </head>
 <body>
   <div id="ui-layer">
+    <!-- উপরের স্ট্যাটাস বার -->
     <div id="top-bar">
-      <div class="stat-box">🪙 <span id="coin-count">100</span></div>
-      <div class="stat-box">🌱 বীজ: <span id="seed-count">2</span></div>
-      <div class="stat-box">💧 পানি: <span id="water-count">5</span></div>
-      <div class="stat-box">🧪 সার: <span id="fert-count">2</span></div>
-      <div class="stat-box">🍎 ফল: <span id="fruit-count">0</span></div>
+      <div class="stat-pill">🪙 <span id="coin-count">500</span></div>
+      <div class="stat-pill">🌱 বীজ: <span id="seed-count">3</span></div>
+      <div class="stat-pill">💧 পানি: <span id="water-count">5</span></div>
+      <div class="stat-pill">🍎 ফল: <span id="fruit-count">0</span></div>
     </div>
 
-    <div id="status-msg">বাগানের প্লটের কাছে যান বা দোকান থেকে বীজ কিনুন!</div>
+    <!-- মাঝখানের নোটিফিকেশন -->
+    <div id="toast-msg">স্ক্রিনের ডানপাশে আঙুল ঘষে ক্যামেরা ঘোরান!</div>
 
-    <!-- দোকান পপ-আপ মেনু -->
+    <!-- দোকান পপ-আপ (Seed Shop & Sell) -->
     <div id="shop-modal" class="hidden">
-      <div class="shop-box">
-        <h3>🏪 বাগান বাজার (Shop)</h3>
-        <button class="shop-item" onclick="buyItem('seed', 20)">🌱 ফলের বীজ কিনুন (20 🪙)</button>
-        <button class="shop-item" onclick="buyItem('water', 10)">💧 পানির বোতল কিনুন (10 🪙)</button>
-        <button class="shop-item" onclick="buyItem('fert', 15)">🧪 জৈব সার কিনুন (15 🪙)</button>
-        <button class="shop-item sell-btn" onclick="sellFruits()">💰 সব ফল বিক্রি করুন (+50 🪙/ফল)</button>
-        <button class="close-btn" onclick="toggleShop()">❌ বন্ধ করুন</button>
+      <div class="modal-card">
+        <div class="modal-header">
+          <span>🏪 Seed & Garden Store</span>
+          <button class="close-x" onclick="toggleShop()">✖</button>
+        </div>
+        <div class="shop-grid">
+          <div class="shop-card">
+            <div class="item-icon">🥥</div>
+            <div class="item-name">নারকেল বীজ</div>
+            <button class="buy-btn" onclick="buySeed('coconut', 30)">30 🪙 কিনুন</button>
+          </div>
+          <div class="shop-card">
+            <div class="item-icon">🍎</div>
+            <div class="item-name">আপেল বীজ</div>
+            <button class="buy-btn" onclick="buySeed('apple', 50)">50 🪙 কিনুন</button>
+          </div>
+          <div class="shop-card">
+            <div class="item-icon">💧</div>
+            <div class="item-name">পানির ক্যান (x3)</div>
+            <button class="buy-btn" onclick="buyWater()">20 🪙 কিনুন</button>
+          </div>
+          <div class="shop-card sell-card">
+            <div class="item-icon">💰</div>
+            <div class="item-name">ফল বিক্রি করুন</div>
+            <button class="buy-btn sell" onclick="sellAllFruits()">বিক্রি (+100 🪙)</button>
+          </div>
+        </div>
       </div>
     </div>
 
+    <!-- বামপাশের জয়স্টিক -->
     <div id="joystick-zone">
       <div id="joystick-stick"></div>
     </div>
 
-    <div id="action-buttons">
-      <button id="btn-action" class="action-btn">🌱 বীজ বুনুন</button>
-      <button id="btn-shop" class="action-btn" onclick="toggleShop()">🏪 দোকান</button>
+    <!-- ডানপাশের ক্যামেরা ঘোরানোর এরিয়া -->
+    <div id="camera-zone"></div>
+
+    <!-- নিচের ইনভেন্টরি স্লট -->
+    <div id="hotbar">
+      <div class="slot active" id="slot-seed" onclick="selectTool('seed')">🌱<span id="hb-seed">3</span></div>
+      <div class="slot" id="slot-water" onclick="selectTool('water')">💧<span id="hb-water">5</span></div>
+      <div class="slot" id="slot-harvest" onclick="selectTool('harvest')">🧺</div>
+    </div>
+
+    <!-- ডানপাশের অ্যাকশন বাটন (Free Fire স্টাইল) -->
+    <div id="action-pad">
+      <button id="btn-jump" class="circle-btn jump-btn">🏃</button>
+      <button id="btn-plant" class="circle-btn plant-btn">🌱 Plant</button>
+      <button id="btn-harvest" class="circle-btn harvest-btn">🧺 Harvest</button>
+      <button id="btn-store" class="circle-btn store-btn" onclick="toggleShop()">🏪 Store</button>
     </div>
   </div>
 
-  <script src="three.min.js?v=200"></script>
-  <script src="game.js?v=200"></script>
+  <script src="three.min.js?v=300"></script>
+  <script src="game.js?v=300"></script>
 </body>
 </html>
