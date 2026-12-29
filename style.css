@@ -232,3 +232,23 @@ canvas {
 }
 
 .buy-btn.sell { background: #eab308; color: #000; }
+#rotate-screen {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: #0f172a;
+  color: #facc15;
+  font-size: 18px;
+  font-weight: bold;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 20px;
+  z-index: 9999;
+}
+
+@media screen and (orientation: portrait) {
+  #rotate-screen {
+    display: flex;
+  }
+}
