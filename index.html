@@ -1,16 +1,33 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bn">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>3D Garden World</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=200" />
 </head>
 <body>
   <div id="ui-layer">
     <div id="top-bar">
-      <div class="stat-box">🪙 কয়েন: <span id="coin-count">100</span></div>
+      <div class="stat-box">🪙 <span id="coin-count">100</span></div>
       <div class="stat-box">🌱 বীজ: <span id="seed-count">2</span></div>
+      <div class="stat-box">💧 পানি: <span id="water-count">5</span></div>
+      <div class="stat-box">🧪 সার: <span id="fert-count">2</span></div>
+      <div class="stat-box">🍎 ফল: <span id="fruit-count">0</span></div>
+    </div>
+
+    <div id="status-msg">বাগানের প্লটের কাছে যান বা দোকান থেকে বীজ কিনুন!</div>
+
+    <!-- দোকান পপ-আপ মেনু -->
+    <div id="shop-modal" class="hidden">
+      <div class="shop-box">
+        <h3>🏪 বাগান বাজার (Shop)</h3>
+        <button class="shop-item" onclick="buyItem('seed', 20)">🌱 ফলের বীজ কিনুন (20 🪙)</button>
+        <button class="shop-item" onclick="buyItem('water', 10)">💧 পানির বোতল কিনুন (10 🪙)</button>
+        <button class="shop-item" onclick="buyItem('fert', 15)">🧪 জৈব সার কিনুন (15 🪙)</button>
+        <button class="shop-item sell-btn" onclick="sellFruits()">💰 সব ফল বিক্রি করুন (+50 🪙/ফল)</button>
+        <button class="close-btn" onclick="toggleShop()">❌ বন্ধ করুন</button>
+      </div>
     </div>
 
     <div id="joystick-zone">
@@ -18,12 +35,12 @@
     </div>
 
     <div id="action-buttons">
-      <button id="btn-plant" class="action-btn">🌱 বীজ বুনুন</button>
-      <button id="btn-shop" class="action-btn">🏪 দোকান</button>
+      <button id="btn-action" class="action-btn">🌱 বীজ বুনুন</button>
+      <button id="btn-shop" class="action-btn" onclick="toggleShop()">🏪 দোকান</button>
     </div>
   </div>
 
-      <script src="three.min.js?v=100"></script>
-  <script src="game.js?v=100"></script>
+  <script src="three.min.js?v=200"></script>
+  <script src="game.js?v=200"></script>
 </body>
 </html>
