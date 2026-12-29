@@ -1,0 +1,21 @@
+name: Download ThreeJS
+on: [workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch Three.js
+        run: |
+          U1="https://cdn.jsdelivr"
+          .net/npm/U2="three@0.128.0/build/three.min.js"
+          curl -L "${U1}${U2}" -o three.min.js
+      - name: Save to Repo
+        run: |
+          git config user.name "GitHub Action"
+          git config user.email "action@github.com"
+          git add three.min.js
+          git commit -m "Add real three.min.js"
+          git push
