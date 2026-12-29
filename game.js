@@ -319,8 +319,11 @@ joyZone.addEventListener('touchmove', (e) => {
   if (!joyActive) return;
   const t = e.touches[0];
   const r = joyZone.getBoundingClientRect();
-  let dx = t.clientX - (r.left + r.width / 2);
-  let dy = t.clientY - (r.top + r.height / 2);
+    const isPort = window.innerHeight > window.innerWidth;
+  let rawX = t.clientX - (r.left + r.width / 2);
+  let rawY = t.clientY - (r.top + r.height / 2);
+  let dx = isPort ? rawY : rawX;
+  let dy = isPort ? -rawX : rawY;
   const dist = Math.hypot(dx, dy);
   if (dist > 35) { dx = (dx / dist) * 35; dy = (dy / dist) * 35; }
   joyStick.style.transform = `translate(${dx}px, ${dy}px)`;
@@ -396,10 +399,15 @@ function animate() {
   renderer.render(scene, camera);
 }
 
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
+function fixLandscapeSize() {
+  const isPortrait = window.innerHeight > window.innerWidth;
+  const w = isPortrait ? window.innerHeight : window.innerWidth;
+  const h = isPortrait ? window.innerWidth : window.innerHeight;
+  camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-});
+  renderer.setSize(w, h);
+}
+window.addEventListener('resize', fixLandscapeSize);
+fixLandscapeSize();
 
 animate();
