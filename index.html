@@ -1,1 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>3D Garden World</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="ui-layer">
+    <div id="top-bar">
+      <div class="stat-box">🪙 কয়েন: <span id="coin-count">100</span></div>
+      <div class="stat-box">🌱 বীজ: <span id="seed-count">2</span></div>
+    </div>
+
+    <div id="joystick-zone">
+      <div id="joystick-stick"></div>
+    </div>
+
+    <div id="action-buttons">
+      <button id="btn-plant" class="action-btn">🌱 বীজ বুনুন</button>
+      <button id="btn-shop" class="action-btn">🏪 দোকান</button>
+    </div>
+  </div>
+
+  <!-- Three.js CDN -->
+  <script src="https://cloudflare.com"></script>
+  <script src="game.js"></script>
+</body>
+</html>
 
