@@ -10,7 +10,7 @@ jobs:
       - name: Fetch Three.js
         run: |
           U1="https://cdn.jsdelivr"
-          .net/npm/U2="three@0.128.0/build/three.min.js"
+          U2=".net/npm/three@0.128.0/build/three.min.js"
           curl -L "${U1}${U2}" -o three.min.js
       - name: Save to Repo
         run: |
