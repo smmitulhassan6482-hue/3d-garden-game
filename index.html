@@ -28,16 +28,16 @@
     window.onerror = function(msg, url, line) {
       alert("Error: " + msg + " (Line: " + line + ")");
     };
-      <script>
-    const s = document.createElement('script');
-    s.src = './three.min.js?v=5';
-    s.onload = () => {
+        <script>
+    const u = 'https://' + 'unpkg.com';
+    import(u).then((THREE) => {
+      window.THREE = THREE;
       const g = document.createElement('script');
-      g.src = './game.js?v=5';
+      g.src = 'game.js?v=10';
       document.body.appendChild(g);
-    };
-    s.onerror = () => alert('three.min.js ফাইলটি খুঁজে পাওয়া যায়নি!');
-    document.body.appendChild(s);
+    }).catch((err) => {
+      alert('Error loading 3D: ' + err);
+    });
   </script>
 </body>
 </html>
