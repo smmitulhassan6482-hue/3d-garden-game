@@ -357,21 +357,172 @@ camZone.addEventListener('touchmove', (e) => {
   camYaw -= deltaX * 0.008;
   camPitch = Math.max(0.15, Math.min(1.2, camPitch + deltaY * 0.006));
 });
+// ক্যারেক্টারের হাত যোগ করা (হাত নাড়ানোর জন্য)
+const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.85, 0.25), new THREE.MeshLambertMaterial({ color: 0xfdba74 }));
+leftArm.position.set(-0.55, 1.35, 0);
+const rightArm = leftArm.clone();
+rightArm.position.x = 0.55;
+player.add(leftArm, rightArm);
+
+// ৫টি বাটনের স্টেট ভেরিয়েবল
+let isSprinting = false;
+let stance = 'stand'; // 'stand', 'crouch', 'prone'
+let armWaveTimer = 0;
+let selectedTool = 'seed';
+
+function selectTool(tool) {
+  selectedTool = tool;
+  document.querySelectorAll('.slot').forEach(s => s.classList.remove('active'));
+  document.getElementById('slot-' + tool).classList.add('active');
+}
+
+// ১ নম্বর বাটন: দৌড়ানো (Auto Sprint)
+function toggleSprint() {
+  isSprinting = !isSprinting;
+  stance = 'stand';
+  document.getElementById('btn-sprint').classList.toggle('active', isSprinting);
+  showMsg(isSprinting ? '🏃 জোরে দৌড়ানো চালু!' : '🚶 সাধারণ হাঁটা');
+}
+
+// ২ নম্বর বাটন: লাফানো (Jump)
+function doJump() {
+  if (stance !== 'stand') {
+    stance = 'stand';
+    return;
+  }
+  if (isGrounded) {
+    velocityY = 0.26;
+    isGrounded = false;
+  }
+}
+
+// ৩ নম্বর বাটন: বসা (Crouch)
+function toggleCrouch() {
+  isSprinting = false;
+  document.getElementById('btn-sprint').classList.remove('active');
+  stance = (stance === 'crouch') ? 'stand' : 'crouch';
+  showMsg(stance === 'crouch' ? '🧎 বসে পড়েছেন' : '🧍 দাঁড়িয়েছেন');
+}
+
+// ৪ নম্বর বাটন: শোয়া (Prone)
+function toggleProne() {
+  isSprinting = false;
+  document.getElementById('btn-sprint').classList.remove('active');
+  stance = (stance === 'prone') ? 'stand' : 'prone';
+  showMsg(stance === 'prone' ? '🛌 মাটিতে শুয়ে পড়েছেন' : '🧍 উঠে দাঁড়িয়েছেন');
+}
+
+// ৫ নম্বর বাটন: হাত নাড়ানো ও কাজ করা (Seed, Water, Harvest)
+function doInteract() {
+  armWaveTimer = 25;
+  const p = getNearestPlot();
+  if (!p) {
+    showMsg('✋ হাত নাড়ছেন! কাজ করতে প্লটের কাছে যান।');
+    return;
+  }
+
+  if (selectedTool === 'seed') {
+    if (!p.hasPlant) {
+      if (seeds <= 0) {
+        showMsg('❌ বীজ শেষ! Store থেকে বীজ কিনুন।');
+        return;
+      }
+      seeds--;
+      p.hasPlant = true;
+      p.growth = 10;
+
+      const tree = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.35, 3.5, 8), new THREE.MeshLambertMaterial({ color: 0x78350f }));
+      trunk.position.y = 1.75;
+      const leaves = new THREE.Mesh(new THREE.ConeGeometry(1.8, 2.2, 7), new THREE.MeshLambertMaterial({ color: 0x16a34a }));
+      leaves.position.y = 3.8;
+      const fruit1 = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 8), new THREE.MeshLambertMaterial({ color: 0xef4444 }));
+      fruit1.position.set(0.6, 3.1, 0.4);
+      const fruit2 = fruit1.clone();
+      fruit2.position.set(-0.6, 3.1, -0.3);
+      fruit1.visible = false;
+      fruit2.visible = false;
+
+      tree.add(trunk, leaves, fruit1, fruit2);
+      tree.position.set(p.x, 0.2, p.z);
+      tree.scale.set(0.2, 0.2, 0.2);
+      scene.add(tree);
+
+      p.treeMesh = tree;
+      p.fruitsMeshes = [fruit1, fruit2];
+      p.labelSprite = makeTextSprite('Tree 10%');
+      p.labelSprite.position.set(p.x, 2.5, p.z);
+      scene.add(p.labelSprite);
+
+      updateUI();
+      showMsg('🌱 বীজ বোনা হয়েছে! এবার পানি দিন।');
+    } else {
+      showMsg('⚠️ এই প্লটে ইতিমধ্যে গাছ আছে!');
+    }
+  } else if (selectedTool === 'water') {
+    if (p.hasPlant && p.growth < 100 && water > 0) {
+      water--;
+      p.growth = Math.min(100, p.growth + 35);
+      updateTreeVisual(p);
+      updateUI();
+      showMsg(`💧 পানি দিয়েছেন! গাছ ${p.growth}% হয়েছে।`);
+    } else {
+      showMsg('⚠️ গাছে পানি দেওয়ার প্রয়োজন নেই বা পানি শেষ!');
+    }
+  } else if (selectedTool === 'harvest') {
+    if (p.hasPlant && p.growth >= 100) {
+      fruits += 2;
+      p.growth = 40;
+      updateTreeVisual(p);
+      updateUI();
+      showMsg('🧺 ২টি ফল তুলেছেন! Store-এ বিক্রি করুন।');
+    } else {
+      showMsg('⏳ গাছ এখনো ১০০% বড় হয়নি!');
+    }
+  }
+}
 
 // ১৩. অ্যানিমেশন ও ক্যামেরা লুপ
 let walkCycle = 0;
 function animate() {
   requestAnimationFrame(animate);
 
-  // ক্যামেরার দিক অনুযায়ী ক্যারেক্টার নড়াচড়া
-  if (joyX !== 0 || joyZ !== 0) {
-    const angle = Math.atan2(joyX, joyZ) + camYaw;
-    const speed = 0.16;
+    // বসা ও শোয়ার উচ্চতা ও ভঙ্গি পরিবর্তন
+  if (stance === 'crouch') {
+    torso.position.y = 0.85;
+    head.position.y = 1.65;
+    hair.position.y = 1.95;
+    player.rotation.x = 0;
+  } else if (stance === 'prone') {
+    player.rotation.x = -Math.PI / 2;
+    player.position.y = 0.35;
+  } else {
+    torso.position.y = 1.25;
+    head.position.y = 2.15;
+    hair.position.y = 2.45;
+    player.rotation.x = 0;
+  }
+
+  // হাত নাড়ানোর অ্যানিমেশন (৫ নম্বর বাটন চাপলে)
+  if (armWaveTimer > 0) {
+    armWaveTimer--;
+    rightArm.rotation.x = Math.sin(armWaveTimer * 0.6) * 1.8 - 1.5;
+  } else {
+    rightArm.rotation.x = 0;
+  }
+
+  // ক্যামেরার দিক অনুযায়ী ক্যারেক্টার নড়াচড়া ও অটো-দৌড়ানো
+  const moveX = isSprinting ? 0 : joyX;
+  const moveZ = isSprinting ? -1 : joyZ;
+
+  if (moveX !== 0 || moveZ !== 0) {
+    const angle = Math.atan2(moveX, moveZ) + camYaw;
+    const speed = isSprinting ? 0.28 : (stance === 'stand' ? 0.16 : 0.08);
     player.position.x += Math.sin(angle) * speed;
     player.position.z += Math.cos(angle) * speed;
     player.rotation.y = angle;
 
-    walkCycle += 0.25;
+    walkCycle += isSprinting ? 0.4 : 0.25;
     leftLeg.rotation.x = Math.sin(walkCycle) * 0.6;
     rightLeg.rotation.x = -Math.sin(walkCycle) * 0.6;
   } else {
