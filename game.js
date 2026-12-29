@@ -1,134 +1,401 @@
-// ১. থ্রিডি সিন, ক্যামেরা ও রেন্ডারার সেটআপ
+// ১. সিন, ক্যামেরা ও রেন্ডারার
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x87ceeb); // আকাশের রঙ
-scene.fog = new THREE.Fog(0x87ceeb, 20, 80);
+scene.background = new THREE.Color(0x6bb5ff);
+scene.fog = new THREE.Fog(0x6bb5ff, 35, 110);
 
-const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 200);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 document.body.appendChild(renderer.domElement);
 
-// ২. আলো (Lighting)
-const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
-scene.add(ambientLight);
+// ২. আলো
+scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+const sunLight = new THREE.DirectionalLight(0xffffff, 0.8);
+sunLight.position.set(25, 40, 20);
+sunLight.castShadow = true;
+scene.add(sunLight);
 
-const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
-dirLight.position.set(15, 25, 15);
-dirLight.castShadow = true;
-scene.add(dirLight);
-
-// ৩. সবুজ মাঠ (Ground)
-const groundGeo = new THREE.PlaneGeometry(80, 80);
-const groundMat = new THREE.MeshLambertMaterial({ color: 0x4caf50 });
-const ground = new THREE.Mesh(groundGeo, groundMat);
+// ৩. সবুজ মাঠ
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(140, 140),
+  new THREE.MeshLambertMaterial({ color: 0x3b8c3e })
+);
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
 
-// ৪. ১০টি বাগানের প্লট তৈরি (১০ জন প্লেয়ারের জন্য)
-const plots = [];
-const plotGeo = new THREE.BoxGeometry(5, 0.2, 5);
-const plotMat = new THREE.MeshLambertMaterial({ color: 0x795548 }); // মাটির রঙ
+// ৪. বাগানের কাঠের বেড়া (Wooden Fence) ও বাগানবাড়ি (Garden House)
+const fenceMat = new THREE.MeshLambertMaterial({ color: 0x5c3a21 });
+function createFence(x, z, w, d) {
+  const f = new THREE.Mesh(new THREE.BoxGeometry(w, 1.4, d), fenceMat);
+  f.position.set(x, 0.7, z);
+  f.castShadow = true;
+  scene.add(f);
+}
+// বাগানের চারপাশের সীমানা বেড়া (সামনে গেট খোলা)
+createFence(0, -14, 24, 0.4);   // পেছনের বেড়া
+createFence(-12, 0, 0.4, 28);   // বাম পাশের বেড়া
+createFence(12, 0, 0.4, 28);    // ডান পাশের বেড়া
+createFence(-7.5, 14, 9, 0.4);  // সামনের বাম অংশ
+createFence(7.5, 14, 9, 0.4);   // সামনের ডান অংশ
 
-for (let i = 0; i < 10; i++) {
-  const plot = new THREE.Mesh(plotGeo, plotMat);
-  const row = Math.floor(i / 5);
-  const col = i % 5;
-  plot.position.set((col - 2) * 8, 0.1, (row === 0 ? -6 : 6));
-  plot.receiveShadow = true;
-  scene.add(plot);
-  plots.push(plot);
+// বাগানবাড়ি (Garden House)
+const house = new THREE.Group();
+const wall = new THREE.Mesh(new THREE.BoxGeometry(5, 3.5, 4), new THREE.MeshLambertMaterial({ color: 0xd9cbb8 }));
+wall.position.y = 1.75;
+const roof = new THREE.Mesh(new THREE.ConeGeometry(4.2, 2.2, 4), new THREE.MeshLambertMaterial({ color: 0x8b261d }));
+roof.position.y = 4.5;
+roof.rotation.y = Math.PI / 4;
+house.add(wall, roof);
+house.position.set(0, 0, -10.5);
+scene.add(house);
+
+// ৫. বাগানের ভেতরে ৬টি বড় মাটির প্লট (ভিডিওর মতো ২ সারিতে ৩টি করে)
+const plots = [];
+const plotMat = new THREE.MeshLambertMaterial({ color: 0x6e472b });
+const borderMat = new THREE.MeshLambertMaterial({ color: 0x3e2716 });
+
+for (let i = 0; i < 6; i++) {
+  const col = i % 2;       // ২ কলাম (বাম ও ডান)
+  const row = Math.floor(i / 2); // ৩ সারি
+  const px = col === 0 ? -5.5 : 5.5;
+  const pz = -4 + row * 6.5;
+
+  const plotGroup = new THREE.Group();
+  const soil = new THREE.Mesh(new THREE.BoxGeometry(7.5, 0.25, 4.8), plotMat);
+  soil.position.y = 0.12;
+  soil.receiveShadow = true;
+  plotGroup.add(soil);
+
+  plotGroup.position.set(px, 0, pz);
+  scene.add(plotGroup);
+
+  plots.push({
+    id: i,
+    x: px,
+    z: pz,
+    hasPlant: false,
+    type: 'coconut',
+    growth: 0,      // 0 থেকে 100%
+    watered: false,
+    treeMesh: null,
+    labelSprite: null
+  });
 }
 
-// ৫. সীড শপ (দোকান)
-const shopGeo = new THREE.BoxGeometry(4, 3, 3);
-const shopMat = new THREE.MeshLambertMaterial({ color: 0xe91e63 });
-const shop = new THREE.Mesh(shopGeo, shopMat);
-shop.position.set(0, 1.5, -16);
-shop.castShadow = true;
-scene.add(shop);
+// ৬. বাগানের বাইরে সারিবদ্ধ ৩টি বাজারের দোকান (Seed, Tool, Sell Shop)
+function createStall(x, z, color) {
+  const stall = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.BoxGeometry(4.5, 1.3, 2.5), new THREE.MeshLambertMaterial({ color: 0x475569 }));
+  base.position.y = 0.65;
+  const top = new THREE.Mesh(new THREE.BoxGeometry(5, 0.5, 3), new THREE.MeshLambertMaterial({ color: color }));
+  top.position.y = 3.2;
+  stall.add(base, top);
+  stall.position.set(x, 0, z);
+  scene.add(stall);
+}
+createStall(-18, -8, 0x0ea5e9);  // Seed Shop
+createStall(-18, 0, 0x22c55e);   // Tool Shop
+createStall(-18, 8, 0xeab308);   // Sell Shop
 
-// ৬. প্লেয়ার ক্যারেক্টার তৈরি
+// ৭. প্লেয়ার ক্যারেক্টার (হাত, পা, জামা ও চুলসহ)
 const player = new THREE.Group();
+const torso = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.1, 0.45), new THREE.MeshLambertMaterial({ color: 0x1e293b }));
+torso.position.y = 1.25;
+const head = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), new THREE.MeshLambertMaterial({ color: 0xfdba74 }));
+head.position.y = 2.15;
+const hair = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.25, 0.6), new THREE.MeshLambertMaterial({ color: 0x3b82f6 }));
+hair.position.y = 2.45;
+const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.7, 0.3), new THREE.MeshLambertMaterial({ color: 0x334155 }));
+leftLeg.position.set(-0.22, 0.35, 0);
+const rightLeg = leftLeg.clone();
+rightLeg.position.x = 0.22;
 
-const bodyGeo = new THREE.CylinderGeometry(0.4, 0.4, 1.2, 16);
-const bodyMat = new THREE.MeshLambertMaterial({ color: 0x2196f3 });
-const body = new THREE.Mesh(bodyGeo, bodyMat);
-body.position.y = 0.6;
-body.castShadow = true;
-player.add(body);
-
-const headGeo = new THREE.SphereGeometry(0.35, 16, 16);
-const headMat = new THREE.MeshLambertMaterial({ color: 0xffcc80 });
-const head = new THREE.Mesh(headGeo, headMat);
-head.position.y = 1.45;
-head.castShadow = true;
-player.add(head);
-
-player.position.set(0, 0, 0);
+player.add(torso, head, hair, leftLeg, rightLeg);
+player.position.set(0, 0, 12);
 scene.add(player);
 
-// ৭. মোবাইল জয়স্টিক কন্ট্রোল
-const joystickZone = document.getElementById('joystick-zone');
-const joystickStick = document.getElementById('joystick-stick');
-let moveX = 0;
-let moveZ = 0;
-let isDragging = false;
+// ৮. গেম স্টেট ও ইনভেন্টরি
+let coins = 500;
+let seeds = 3;
+let water = 5;
+let fruits = 0;
+let velocityY = 0;
+let isGrounded = true;
 
-joystickZone.addEventListener('touchstart', (e) => {
-  isDragging = true;
-});
+function updateUI() {
+  document.getElementById('coin-count').innerText = coins;
+  document.getElementById('seed-count').innerText = seeds;
+  document.getElementById('water-count').innerText = water;
+  document.getElementById('fruit-count').innerText = fruits;
+  document.getElementById('hb-seed').innerText = seeds;
+  document.getElementById('hb-water').innerText = water;
+}
 
-joystickZone.addEventListener('touchmove', (e) => {
-  if (!isDragging) return;
-  const touch = e.touches[0];
-  const rect = joystickZone.getBoundingClientRect();
-  const centerX = rect.left + rect.width / 2;
-  const centerY = rect.top + rect.height / 2;
+function showMsg(txt) {
+  document.getElementById('toast-msg').innerText = txt;
+}
 
-  let dx = touch.clientX - centerX;
-  let dy = touch.clientY - centerY;
-  const maxDist = 35;
-  const dist = Math.sqrt(dx * dx + dy * dy);
+function toggleShop() {
+  document.getElementById('shop-modal').classList.toggle('hidden');
+}
 
-  if (dist > maxDist) {
-    dx = (dx / dist) * maxDist;
-    dy = (dy / dist) * maxDist;
+function buySeed(type, price) {
+  if (coins >= price) {
+    coins -= price;
+    seeds += 1;
+    updateUI();
+    showMsg('✅ ১টি বীজ কেনা হয়েছে!');
+  } else {
+    showMsg('❌ পর্যাপ্ত কয়েন নেই!');
   }
+}
 
-  joystickStick.style.transform = `translate(${dx}px, ${dy}px)`;
-  moveX = dx / maxDist;
-  moveZ = dy / maxDist;
+function buyWater() {
+  if (coins >= 20) {
+    coins -= 20;
+    water += 3;
+    updateUI();
+    showMsg('💧 ৩টি পানির ক্যান কেনা হয়েছে!');
+  } else {
+    showMsg('❌ পর্যাপ্ত কয়েন নেই!');
+  }
+}
+
+function sellAllFruits() {
+  if (fruits > 0) {
+    const earned = fruits * 100;
+    coins += earned;
+    fruits = 0;
+    updateUI();
+    showMsg(`💰 সব ফল বিক্রি করে +${earned} কয়েন পেয়েছেন!`);
+  } else {
+    showMsg('❌ বিক্রি করার মতো কোনো ফল নেই!');
+  }
+}
+
+// ৯. টেক্সট স্প্রাইট (গাছের ওপর % দেখানোর জন্য)
+function makeTextSprite(message) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = 'rgba(0,0,0,0.6)';
+  ctx.fillRect(20, 10, 216, 44);
+  ctx.font = 'Bold 26px Arial';
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.fillText(message, 128, 42);
+  const texture = new THREE.CanvasTexture(canvas);
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture }));
+  sprite.scale.set(3.5, 0.9, 1);
+  return sprite;
+}
+
+// ১০. কাছের প্লট খোঁজা ও গাছ লাগানো / পানি দেওয়া / ফল তোলা
+function getNearestPlot() {
+  let nearest = null;
+  let minDist = 4.8;
+  plots.forEach(p => {
+    const d = Math.hypot(player.position.x - p.x, player.position.z - p.z);
+    if (d < minDist) {
+      minDist = d;
+      nearest = p;
+    }
+  });
+  return nearest;
+}
+
+document.getElementById('btn-plant').addEventListener('click', () => {
+  const p = getNearestPlot();
+  if (!p) {
+    showMsg('⚠️ যেকোনো একটি মাটির প্লটের কাছে যান!');
+    return;
+  }
+  if (!p.hasPlant) {
+    if (seeds <= 0) {
+      showMsg('❌ বীজ শেষ! Store থেকে বীজ কিনুন।');
+      return;
+    }
+    seeds--;
+    p.hasPlant = true;
+    p.growth = 10;
+
+    // থ্রিডি গাছ তৈরি
+    const tree = new THREE.Group();
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.35, 3.5, 8), new THREE.MeshLambertMaterial({ color: 0x78350f }));
+    trunk.position.y = 1.75;
+    const leaves = new THREE.Mesh(new THREE.ConeGeometry(1.8, 2.2, 7), new THREE.MeshLambertMaterial({ color: 0x16a34a }));
+    leaves.position.y = 3.8;
+    const fruit1 = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 8), new THREE.MeshLambertMaterial({ color: 0xef4444 }));
+    fruit1.position.set(0.6, 3.1, 0.4);
+    const fruit2 = fruit1.clone();
+    fruit2.position.set(-0.6, 3.1, -0.3);
+    fruit1.visible = false;
+    fruit2.visible = false;
+
+    tree.add(trunk, leaves, fruit1, fruit2);
+    tree.position.set(p.x, 0.2, p.z);
+    tree.scale.set(0.2, 0.2, 0.2);
+    scene.add(tree);
+
+    p.treeMesh = tree;
+    p.fruitsMeshes = [fruit1, fruit2];
+    p.labelSprite = makeTextSprite('Tree 10%');
+    p.labelSprite.position.set(p.x, 2.5, p.z);
+    scene.add(p.labelSprite);
+
+    updateUI();
+    showMsg('🌱 বীজ বোনা হয়েছে! এবার পানি দিন।');
+  } else if (p.growth < 100) {
+    if (water <= 0) {
+      showMsg('❌ পানি শেষ! Store থেকে পানি কিনুন।');
+      return;
+    }
+    water--;
+    p.growth = Math.min(100, p.growth + 30);
+    updateTreeVisual(p);
+    updateUI();
+    showMsg(`💧 পানি দেওয়া হয়েছে! গাছ ${p.growth}% বড় হয়েছে।`);
+  } else {
+    showMsg('🍎 গাছ ১০০% বড় হয়েছে! Harvest বাটনে চাপুন।');
+  }
 });
 
-joystickZone.addEventListener('touchend', () => {
-  isDragging = false;
-  joystickStick.style.transform = `translate(0px, 0px)`;
-  moveX = 0;
-  moveZ = 0;
+document.getElementById('btn-harvest').addEventListener('click', () => {
+  const p = getNearestPlot();
+  if (!p || !p.hasPlant) {
+    showMsg('⚠️ এই প্লটে কোনো গাছ নেই!');
+    return;
+  }
+  if (p.growth < 100) {
+    showMsg(`⏳ গাছ এখনো ${p.growth}% হয়েছে, ১০০% হলে ফল তুলতে পারবেন!`);
+    return;
+  }
+  fruits += 2;
+  p.growth = 40; // ফল তোলার পর গাছ আবার বাড়বে
+  updateTreeVisual(p);
+  updateUI();
+  showMsg('🧺 ২টি ফল তুলেছেন! Store-এ গিয়ে বিক্রি করুন।');
 });
 
-// ৮. গেম লুপ (Animation & Camera Follow)
-const speed = 0.12;
+function updateTreeVisual(p) {
+  const s = 0.2 + (p.growth / 100) * 0.9;
+  p.treeMesh.scale.set(s, s, s);
+  const ready = p.growth >= 100;
+  p.fruitsMeshes.forEach(f => f.visible = ready);
+  scene.remove(p.labelSprite);
+  p.labelSprite = makeTextSprite(ready ? 'Ready 100% 🍎' : `Growing ${p.growth}%`);
+  p.labelSprite.position.set(p.x, 1.5 + s * 3.5, p.z);
+  scene.add(p.labelSprite);
+}
+
+// প্রতি ২ সেকেন্ডে গাছ নিজে থেকেও একটু করে বাড়বে
+setInterval(() => {
+  plots.forEach(p => {
+    if (p.hasPlant && p.growth < 100) {
+      p.growth = Math.min(100, p.growth + 5);
+      updateTreeVisual(p);
+    }
+  });
+}, 2500);
+
+// ১১. জাম্প বাটন
+document.getElementById('btn-jump').addEventListener('click', () => {
+  if (isGrounded) {
+    velocityY = 0.25;
+    isGrounded = false;
+  }
+});
+
+// ১২. বামপাশের জয়স্টিক ও ডানপাশের ৩৬০° ক্যামেরা ঘোরানো
+let joyX = 0, joyZ = 0, joyActive = false;
+const joyZone = document.getElementById('joystick-zone');
+const joyStick = document.getElementById('joystick-stick');
+
+joyZone.addEventListener('touchstart', () => joyActive = true);
+joyZone.addEventListener('touchmove', (e) => {
+  if (!joyActive) return;
+  const t = e.touches[0];
+  const r = joyZone.getBoundingClientRect();
+  let dx = t.clientX - (r.left + r.width / 2);
+  let dy = t.clientY - (r.top + r.height / 2);
+  const dist = Math.hypot(dx, dy);
+  if (dist > 35) { dx = (dx / dist) * 35; dy = (dy / dist) * 35; }
+  joyStick.style.transform = `translate(${dx}px, ${dy}px)`;
+  joyX = dx / 35;
+  joyZ = dy / 35;
+});
+joyZone.addEventListener('touchend', () => {
+  joyActive = false;
+  joyStick.style.transform = 'translate(0,0)';
+  joyX = 0; joyZ = 0;
+});
+
+// ৩৬০° ক্যামেরা রোটেট (স্ক্রিনের ডানপাশে আঙুল ঘষলে ম্যাপ ঘুরবে)
+let camYaw = 0;
+let camPitch = 0.45;
+let lastTouchX = 0, lastTouchY = 0;
+const camZone = document.getElementById('camera-zone');
+
+camZone.addEventListener('touchstart', (e) => {
+  lastTouchX = e.touches[0].clientX;
+  lastTouchY = e.touches[0].clientY;
+});
+
+camZone.addEventListener('touchmove', (e) => {
+  const t = e.touches[0];
+  const deltaX = t.clientX - lastTouchX;
+  const deltaY = t.clientY - lastTouchY;
+  lastTouchX = t.clientX;
+  lastTouchY = t.clientY;
+
+  camYaw -= deltaX * 0.008;
+  camPitch = Math.max(0.15, Math.min(1.2, camPitch + deltaY * 0.006));
+});
+
+// ১৩. অ্যানিমেশন ও ক্যামেরা লুপ
+let walkCycle = 0;
 function animate() {
   requestAnimationFrame(animate);
 
-  if (moveX !== 0 || moveZ !== 0) {
-    player.position.x += moveX * speed;
-    player.position.z += moveZ * speed;
-    // যেদিকে হাঁটবে সেদিকে মুখ ঘোরানো
-    player.rotation.y = Math.atan2(moveX, moveZ);
+  // ক্যামেরার দিক অনুযায়ী ক্যারেক্টার নড়াচড়া
+  if (joyX !== 0 || joyZ !== 0) {
+    const angle = Math.atan2(joyX, joyZ) + camYaw;
+    const speed = 0.16;
+    player.position.x += Math.sin(angle) * speed;
+    player.position.z += Math.cos(angle) * speed;
+    player.rotation.y = angle;
+
+    walkCycle += 0.25;
+    leftLeg.rotation.x = Math.sin(walkCycle) * 0.6;
+    rightLeg.rotation.x = -Math.sin(walkCycle) * 0.6;
+  } else {
+    leftLeg.rotation.x = 0;
+    rightLeg.rotation.x = 0;
   }
 
-  // ক্যামেরা প্লেয়ারকে অনুসরণ করবে
-  camera.position.set(player.position.x, player.position.y + 7, player.position.z + 9);
-  camera.lookAt(player.position.x, player.position.y + 1, player.position.z);
+  // জাম্প গ্র্যাভিটি
+  player.position.y += velocityY;
+  if (player.position.y > 0) {
+    velocityY -= 0.015;
+  } else {
+    player.position.y = 0;
+    velocityY = 0;
+    isGrounded = true;
+  }
+
+  // থার্ড-পারসন অরবিট ক্যামেরা (যেকোনো দিকে ঘোরানো যাবে)
+  const camDist = 10;
+  camera.position.x = player.position.x + Math.sin(camYaw) * camDist * Math.cos(camPitch);
+  camera.position.z = player.position.z + Math.cos(camYaw) * camDist * Math.cos(camPitch);
+  camera.position.y = player.position.y + 2 + Math.sin(camPitch) * camDist;
+  camera.lookAt(player.position.x, player.position.y + 1.8, player.position.z);
 
   renderer.render(scene, camera);
 }
 
-// স্ক্রিন রিসাইজ হ্যান্ডেল
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
@@ -136,4 +403,3 @@ window.addEventListener('resize', () => {
 });
 
 animate();
-
