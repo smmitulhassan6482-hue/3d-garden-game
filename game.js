@@ -207,79 +207,6 @@ function getNearestPlot() {
   return nearest;
 }
 
-document.getElementById('btn-plant').addEventListener('click', () => {
-  const p = getNearestPlot();
-  if (!p) {
-    showMsg('⚠️ যেকোনো একটি মাটির প্লটের কাছে যান!');
-    return;
-  }
-  if (!p.hasPlant) {
-    if (seeds <= 0) {
-      showMsg('❌ বীজ শেষ! Store থেকে বীজ কিনুন।');
-      return;
-    }
-    seeds--;
-    p.hasPlant = true;
-    p.growth = 10;
-
-    // থ্রিডি গাছ তৈরি
-    const tree = new THREE.Group();
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.35, 3.5, 8), new THREE.MeshLambertMaterial({ color: 0x78350f }));
-    trunk.position.y = 1.75;
-    const leaves = new THREE.Mesh(new THREE.ConeGeometry(1.8, 2.2, 7), new THREE.MeshLambertMaterial({ color: 0x16a34a }));
-    leaves.position.y = 3.8;
-    const fruit1 = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 8), new THREE.MeshLambertMaterial({ color: 0xef4444 }));
-    fruit1.position.set(0.6, 3.1, 0.4);
-    const fruit2 = fruit1.clone();
-    fruit2.position.set(-0.6, 3.1, -0.3);
-    fruit1.visible = false;
-    fruit2.visible = false;
-
-    tree.add(trunk, leaves, fruit1, fruit2);
-    tree.position.set(p.x, 0.2, p.z);
-    tree.scale.set(0.2, 0.2, 0.2);
-    scene.add(tree);
-
-    p.treeMesh = tree;
-    p.fruitsMeshes = [fruit1, fruit2];
-    p.labelSprite = makeTextSprite('Tree 10%');
-    p.labelSprite.position.set(p.x, 2.5, p.z);
-    scene.add(p.labelSprite);
-
-    updateUI();
-    showMsg('🌱 বীজ বোনা হয়েছে! এবার পানি দিন।');
-  } else if (p.growth < 100) {
-    if (water <= 0) {
-      showMsg('❌ পানি শেষ! Store থেকে পানি কিনুন।');
-      return;
-    }
-    water--;
-    p.growth = Math.min(100, p.growth + 30);
-    updateTreeVisual(p);
-    updateUI();
-    showMsg(`💧 পানি দেওয়া হয়েছে! গাছ ${p.growth}% বড় হয়েছে।`);
-  } else {
-    showMsg('🍎 গাছ ১০০% বড় হয়েছে! Harvest বাটনে চাপুন।');
-  }
-});
-
-document.getElementById('btn-harvest').addEventListener('click', () => {
-  const p = getNearestPlot();
-  if (!p || !p.hasPlant) {
-    showMsg('⚠️ এই প্লটে কোনো গাছ নেই!');
-    return;
-  }
-  if (p.growth < 100) {
-    showMsg(`⏳ গাছ এখনো ${p.growth}% হয়েছে, ১০০% হলে ফল তুলতে পারবেন!`);
-    return;
-  }
-  fruits += 2;
-  p.growth = 40; // ফল তোলার পর গাছ আবার বাড়বে
-  updateTreeVisual(p);
-  updateUI();
-  showMsg('🧺 ২টি ফল তুলেছেন! Store-এ গিয়ে বিক্রি করুন।');
-});
-
 function updateTreeVisual(p) {
   const s = 0.2 + (p.growth / 100) * 0.9;
   p.treeMesh.scale.set(s, s, s);
@@ -300,14 +227,6 @@ setInterval(() => {
     }
   });
 }, 2500);
-
-// ১১. জাম্প বাটন
-document.getElementById('btn-jump').addEventListener('click', () => {
-  if (isGrounded) {
-    velocityY = 0.25;
-    isGrounded = false;
-  }
-});
 
 // ১২. বামপাশের জয়স্টিক ও ডানপাশের ৩৬০° ক্যামেরা ঘোরানো
 let joyX = 0, joyZ = 0, joyActive = false;
