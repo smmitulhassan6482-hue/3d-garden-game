@@ -24,7 +24,12 @@
   </div>
 
   <!-- Three.js CDN -->
-      <script src="three.min.js"></script>
+       <script>
+    window.onerror = function(msg, url, line) {
+      alert("Error: " + msg + " (Line: " + line + ")");
+    };
+  </script>
+  <script src="three.min.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
