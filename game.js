@@ -175,23 +175,130 @@ createStall(-6.5, -85, 0x0ea5e9); // ১. Seed Shop (নীল)
 createStall(0, -85, 0x22c55e);    // ২. Water & Tool Shop (সবুজ)
 createStall(6.5, -85, 0xeab308);  // ৩. Sell Shop (হলুদ)
 
-
-// ৭. প্লেয়ার ক্যারেক্টার (হাত, পা, জামা ও চুলসহ)
+// ৭. হুবহু মানুষের মতো ছেলে ও মেয়ে ক্যারেক্টার তৈরি
 const player = new THREE.Group();
-const torso = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.1, 0.45), new THREE.MeshLambertMaterial({ color: 0x1e293b }));
-torso.position.y = 1.25;
-const head = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), new THREE.MeshLambertMaterial({ color: 0xfdba74 }));
-head.position.y = 2.15;
-const hair = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.25, 0.6), new THREE.MeshLambertMaterial({ color: 0x3b82f6 }));
-hair.position.y = 2.45;
-const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.7, 0.3), new THREE.MeshLambertMaterial({ color: 0x334155 }));
-leftLeg.position.set(-0.22, 0.35, 0);
-const rightLeg = leftLeg.clone();
-rightLeg.position.x = 0.22;
-
-player.add(torso, head, hair, leftLeg, rightLeg);
 player.position.set(0, 0, -76);
 scene.add(player);
+
+let torso, head, hair, leftArm, rightArm, leftLeg, rightLeg;
+let currentGender = 'boy';
+
+function buildHumanCharacter(gender) {
+  // আগের মডেল পরিষ্কার করা
+  while (player.children.length > 0) {
+    player.remove(player.children[0]);
+  }
+
+  const skinMat = new THREE.MeshLambertMaterial({ color: 0xf1c27d }); // মানুষের ত্বকের রঙ
+  const shirtMat = new THREE.MeshLambertMaterial({ color: gender === 'boy' ? 0x1d4ed8 : 0xec4899 }); // ছেলের নীল, মেয়ের গোলাপি জামা
+  const pantMat = new THREE.MeshLambertMaterial({ color: gender === 'boy' ? 0x1e293b : 0x4c1d95 });
+  const hairMat = new THREE.MeshLambertMaterial({ color: 0x1c1917 }); // কালো চুল
+  const shoeMat = new THREE.MeshLambertMaterial({ color: 0xffffff }); // সাদা জুতা
+
+  // ১. বুক ও কোমর (Torso - মানুষের শরীরের আকার)
+  torso = new THREE.Group();
+  const chest = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.25, 0.85, 16), shirtMat);
+  chest.position.y = 0.42;
+  chest.castShadow = true;
+  torso.add(chest);
+
+  // মেয়ে হলে কোমরে সুন্দর স্কার্ট
+  if (gender === 'girl') {
+    const skirt = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.45, 16), pantMat);
+    skirt.position.y = 0.05;
+    torso.add(skirt);
+  }
+  torso.position.y = 0.95;
+  player.add(torso);
+
+  // ২. ঘাড় ও গোল মাথা (Neck & Realistic Head)
+  head = new THREE.Group();
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.22, 12), skinMat);
+  neck.position.y = 0.08;
+
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.28, 20, 20), skinMat);
+  skull.scale.set(0.92, 1.08, 0.96); // মানুষের মাথার মতো ডিম্বাকৃতি
+  skull.position.y = 0.36;
+  skull.castShadow = true;
+
+  // চোখ ও মুখ (Eyes & Mouth)
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
+  const leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), eyeMat);
+  leftEye.position.set(-0.09, 0.38, 0.25);
+  const rightEye = leftEye.clone();
+  rightEye.position.x = 0.09;
+
+  const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.02, 0.02), new THREE.MeshBasicMaterial({ color: 0xb91c1c }));
+  mouth.position.set(0, 0.26, 0.26);
+
+  // ৩. চুল (ছেলের ছোট চুল, মেয়ের লম্বা চুল ও পনিটেইল)
+  hair = new THREE.Group();
+  const topHair = new THREE.Mesh(new THREE.SphereGeometry(0.295, 20, 20, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat);
+  topHair.position.y = 0.37;
+  topHair.rotation.x = -0.2;
+  hair.add(topHair);
+
+  if (gender === 'girl') {
+    // মেয়েদের পেছনের লম্বা চুল (Ponytail)
+    const backHair = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, 0.65, 12), hairMat);
+    backHair.position.set(0, 0.15, -0.26);
+    backHair.rotation.x = 0.25;
+    hair.add(backHair);
+  }
+
+  head.add(neck, skull, leftEye, rightEye, mouth, hair);
+  head.position.y = 1.8;
+  player.add(head);
+
+  // ৪. মানুষের মতো হাত ও আঙুল (Arms & Hands)
+  function createArm(side) {
+    const armPivot = new THREE.Group();
+    armPivot.position.set(side * 0.38, 1.72, 0);
+
+    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.10, 0.28, 12), shirtMat);
+    sleeve.position.y = -0.14;
+    const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.075, 0.45, 12), skinMat);
+    forearm.position.y = -0.48;
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 12), skinMat);
+    hand.position.y = -0.73;
+
+    armPivot.add(sleeve, forearm, hand);
+    return armPivot;
+  }
+  leftArm = createArm(-1);
+  rightArm = createArm(1);
+  player.add(leftArm, rightArm);
+
+  // ৫. মানুষের মতো পা ও জুতা (Legs & Shoes)
+  function createLeg(side) {
+    const legPivot = new THREE.Group();
+    legPivot.position.set(side * 0.15, 0.95, 0);
+
+    const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.09, 0.85, 12), pantMat);
+    thigh.position.y = -0.42;
+    thigh.castShadow = true;
+
+    const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.32), shoeMat);
+    shoe.position.set(0, -0.88, 0.06);
+
+    legPivot.add(thigh, shoe);
+    return legPivot;
+  }
+  leftLeg = createLeg(-1);
+  rightLeg = createLeg(1);
+  player.add(leftLeg, rightLeg);
+}
+
+// শুরুতে ছেলে ক্যারেক্টার তৈরি
+buildHumanCharacter('boy');
+
+function setGender(gender) {
+  currentGender = gender;
+  buildHumanCharacter(gender);
+  document.getElementById('btn-boy').classList.toggle('active', gender === 'boy');
+  document.getElementById('btn-girl').classList.toggle('active', gender === 'girl');
+  showMsg(gender === 'boy' ? '👦 ছেলে ক্যারেক্টার সিলেক্ট হয়েছে!' : '👧 মেয়ে ক্যারেক্টার সিলেক্ট হয়েছে!');
+}
 
 // ৮. গেম স্টেট ও ইনভেন্টরি
 let coins = 500;
@@ -358,13 +465,6 @@ camZone.addEventListener('touchmove', (e) => {
   camPitch = Math.max(-0.35, Math.min(1.1, camPitch + swipeY * 0.006));
 });
 
-// ক্যারেক্টারের হাত যোগ করা (হাত নাড়ানোর জন্য)
-const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.85, 0.25), new THREE.MeshLambertMaterial({ color: 0xfdba74 }));
-leftArm.position.set(-0.55, 1.35, 0);
-const rightArm = leftArm.clone();
-rightArm.position.x = 0.55;
-player.add(leftArm, rightArm);
-
 // ৫টি বাটনের স্টেট ভেরিয়েবল
 let isSprinting = false;
 let stance = 'stand'; // 'stand', 'crouch', 'prone'
@@ -494,18 +594,16 @@ function animate() {
   });
    
   // বসা ও শোয়ার উচ্চতা ও ভঙ্গি পরিবর্তন
-  if (stance === 'crouch') {
-    torso.position.y = 0.85;
-    head.position.y = 1.65;
-    hair.position.y = 1.95;
+    if (stance === 'crouch') {
+    torso.position.y = 0.65;
+    head.position.y = 1.45;
     player.rotation.x = 0;
   } else if (stance === 'prone') {
     player.rotation.x = -Math.PI / 2;
-    player.position.y = 0.35;
+    player.position.y = 0.25;
   } else {
-    torso.position.y = 1.25;
-    head.position.y = 2.15;
-    hair.position.y = 2.45;
+    torso.position.y = 0.95;
+    head.position.y = 1.8;
     player.rotation.x = 0;
   }
 
@@ -531,6 +629,7 @@ function animate() {
     walkCycle += isSprinting ? 0.4 : 0.25;
     leftLeg.rotation.x = Math.sin(walkCycle) * 0.6;
     rightLeg.rotation.x = -Math.sin(walkCycle) * 0.6;
+     leftArm.rotation.x = -Math.sin(walkCycle) * 0.5;
   } else {
     leftLeg.rotation.x = 0;
     rightLeg.rotation.x = 0;
