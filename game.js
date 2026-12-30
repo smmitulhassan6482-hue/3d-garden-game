@@ -202,15 +202,9 @@ function loadCharacterModel(fileName) {
   gltfLoader.load(fileName + '?v=600', function (gltf) {
     humanModel = gltf.scene;
 
-    // মডেলের উচ্চতা স্বয়ংক্রিয়ভাবে ঠিক করা (যাতে মাটির নিচে বা আকাশে না যায়)
-    const box = new THREE.Box3().setFromObject(humanModel);
-    const size = box.getSize(new THREE.Vector3());
-    const scaleFactor = 2.4 / (size.y || 1);
-    humanModel.scale.set(scaleFactor, scaleFactor, scaleFactor);
-
-    // পা মাটির সাথে সমান করা
-    const updatedBox = new THREE.Box3().setFromObject(humanModel);
-    humanModel.position.y = -updatedBox.min.y;
+        // মডেলের স্বাভাবিক মানুষের সাইজ সেট করা
+    humanModel.scale.set(1.35, 1.35, 1.35);
+    humanModel.position.y = 0;
     humanModel.rotation.y = Math.PI;
 
         let leftLegBone = null, rightLegBone = null;
