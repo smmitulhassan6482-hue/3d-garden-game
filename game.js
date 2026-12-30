@@ -18,7 +18,7 @@ scene.add(sunLight);
 
 // ৩. সবুজ মাঠ
 const ground = new THREE.Mesh(
-  new THREE.PlaneGeometry(140, 140),
+  new THREE.PlaneGeometry(260,260),
   new THREE.MeshLambertMaterial({ color: 0x3b8c3e })
 );
 ground.rotation.x = -Math.PI / 2;
@@ -143,7 +143,7 @@ const rightLeg = leftLeg.clone();
 rightLeg.position.x = 0.22;
 
 player.add(torso, head, hair, leftLeg, rightLeg);
-player.position.set(0, 0, 12);
+player.position.set(0, 0, -76);
 scene.add(player);
 
 // ৮. গেম স্টেট ও ইনভেন্টরি
