@@ -210,7 +210,7 @@ function loadCharacterModel(fileName) {
     const s = 2.2 / height;
     humanModel.scale.set(s, s, s);
     humanModel.position.set(0, -box.min.y * s, 0);
-    humanModel.rotation.y = Math.PI;
+    humanModel.rotation.y = 0;
   
          humanModel.traverse((obj) => {
       if (obj.isMesh) {
@@ -222,22 +222,23 @@ function loadCharacterModel(fileName) {
     player.add(humanModel);
 
     // মডেলে অ্যানিমেশন থাকলে তা চালু করা
-        if (gltf.animations && gltf.animations.length > 0) {
+       if (gltf.animations && gltf.animations.length > 0) {
       mixer = new THREE.AnimationMixer(humanModel);
       const anims = gltf.animations;
       const findAnim = (name) => anims.find(a => a.name.toLowerCase().includes(name));
 
-      const idleClip = findAnim('idle') || anims[0];
-      const walkClip = findAnim('walk') || anims[anims.length - 1];
+      const walkClip = findAnim('walk') || findAnim('run') || anims[anims.length - 1] || anims[0];
       const runClip = findAnim('run') || walkClip;
+      const idleClip = findAnim('idle') || walkClip;
 
       idleAction = mixer.clipAction(idleClip);
       walkAction = mixer.clipAction(walkClip);
       runAction = mixer.clipAction(runClip);
 
-      idleAction.play();
-      activeAction = idleAction;
-    }
+      walkAction.play();
+      activeAction = walkAction;
+      mixer.timeScale = 0;
+    }     
   });
 }
 
