@@ -298,14 +298,19 @@ camZone.addEventListener('touchstart', (e) => {
 
 camZone.addEventListener('touchmove', (e) => {
   const t = e.touches[0];
-  const deltaX = t.clientX - lastTouchX;
-  const deltaY = t.clientY - lastTouchY;
+  const isPort = window.innerHeight > window.innerWidth;
+  const rawDX = t.clientX - lastTouchX;
+  const rawDY = t.clientY - lastTouchY;
   lastTouchX = t.clientX;
   lastTouchY = t.clientY;
 
-  camYaw -= deltaX * 0.008;
-  camPitch = Math.max(0.15, Math.min(1.2, camPitch + deltaY * 0.006));
+  const swipeX = isPort ? rawDY : rawDX;
+  const swipeY = isPort ? -rawDX : rawDY;
+
+  camYaw -= swipeX * 0.008;
+  camPitch = Math.max(-0.35, Math.min(1.1, camPitch + swipeY * 0.006));
 });
+
 // ক্যারেক্টারের হাত যোগ করা (হাত নাড়ানোর জন্য)
 const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.85, 0.25), new THREE.MeshLambertMaterial({ color: 0xfdba74 }));
 leftArm.position.set(-0.55, 1.35, 0);
