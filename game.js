@@ -1,20 +1,67 @@
-// ১. সিন, ক্যামেরা ও রেন্ডারার
+// ১. সিন, ক্যামেরা ও রেন্ডারার (বাস্তব নীল আকাশ)
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x6bb5ff);
-scene.fog = new THREE.Fog(0x6bb5ff, 35, 110);
+scene.background = new THREE.Color(0x4da6ff); // উজ্জ্বল বাস্তব আকাশী নীল
+scene.fog = new THREE.FogExp2(0x87cefa, 0.0045); // দূরের দিগন্তের হালকা কুয়াশা
 
-const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 200);
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 300);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
 
-// ২. আলো
-scene.add(new THREE.AmbientLight(0xffffff, 0.7));
-const sunLight = new THREE.DirectionalLight(0xffffff, 0.8);
-sunLight.position.set(25, 40, 20);
+// ২. বাস্তব সূর্য, সূর্যের আভা ও সোনালি আলো
+const hemiLight = new THREE.HemisphereLight(0x87ceeb, 0x3b8c3e, 0.65); // আকাশ ও মাটির প্রাকৃতিক আলো
+scene.add(hemiLight);
+
+const sunLight = new THREE.DirectionalLight(0xfff4d6, 1.1); // উষ্ণ সূর্যের আলো
+sunLight.position.set(45, 65, -40);
 sunLight.castShadow = true;
+sunLight.shadow.mapSize.width = 1024;
+sunLight.shadow.mapSize.height = 1024;
 scene.add(sunLight);
+
+// আকাশে দৃশ্যমান সূর্য ও সূর্যের আভা (Sun & Glow)
+const sunGroup = new THREE.Group();
+const sunMesh = new THREE.Mesh(
+  new THREE.SphereGeometry(5, 24, 24),
+  new THREE.MeshBasicMaterial({ color: 0xfff9c4 })
+);
+const sunGlow = new THREE.Mesh(
+  new THREE.SphereGeometry(7.5, 24, 24),
+  new THREE.MeshBasicMaterial({ color: 0xffeb3b, transparent: true, opacity: 0.35 })
+);
+sunGroup.add(sunMesh, sunGlow);
+sunGroup.position.set(45, 65, -40);
+scene.add(sunGroup);
+
+// আকাশে ভেসে বেড়ানো সাদা মেঘ (3D White Clouds)
+const clouds = [];
+const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.92 });
+
+function createCloud(x, y, z) {
+  const cloud = new THREE.Group();
+  const puff1 = new THREE.Mesh(new THREE.SphereGeometry(3.2, 12, 12), cloudMat);
+  const puff2 = new THREE.Mesh(new THREE.SphereGeometry(2.5, 12, 12), cloudMat);
+  puff2.position.set(2.8, -0.4, 0.5);
+  const puff3 = new THREE.Mesh(new THREE.SphereGeometry(2.6, 12, 12), cloudMat);
+  puff3.position.set(-2.7, -0.3, -0.4);
+  const puff4 = new THREE.Mesh(new THREE.SphereGeometry(2.2, 12, 12), cloudMat);
+  puff4.position.set(0.5, 0.8, -1.2);
+
+  cloud.add(puff1, puff2, puff3, puff4);
+  cloud.position.set(x, y, z);
+  scene.add(cloud);
+  clouds.push(cloud);
+}
+
+// আকাশের বিভিন্ন জায়গায় ১৮টি সাদা মেঘ বসানো
+for (let i = 0; i < 18; i++) {
+  const cx = (Math.random() - 0.5) * 180;
+  const cy = 28 + Math.random() * 14;
+  const cz = (Math.random() - 0.5) * 180;
+  createCloud(cx, cy, cz);
+}
 
 // ৩. সবুজ মাঠ
 const ground = new THREE.Mesh(
