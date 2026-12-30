@@ -206,17 +206,12 @@ function loadCharacterModel(fileName) {
     humanModel.position.set(0, 0, 0);
     humanModel.rotation.y = 0;    
   
-        humanModel.traverse((obj) => {
+         humanModel.traverse((obj) => {
       if (obj.isMesh) {
         obj.castShadow = true;
         obj.receiveShadow = true;
-        if (obj.name.toLowerCase().includes('surface')) {
-          obj.material.color.setHex(0x1d4ed8);
-        } else if (obj.name.toLowerCase().includes('joints')) {
-          obj.material.color.setHex(0xf1c27d);
-        }
       }
-    });
+    });   
 
     player.add(humanModel);
 
