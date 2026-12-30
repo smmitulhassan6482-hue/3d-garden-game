@@ -7,16 +7,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch Animated Boy and Girl GLB
+      - name: Fetch Real Human Boy and Girl GLB
         run: |
           M1="https://raw.githubusercontent"
-          M2=".com/mrdoob/three.js/r128/examples/models/gltf/"
-          curl -L "${M1}${M2}Xbot.glb" -o boy.glb
-          curl -L "${M1}${M2}Michelle.glb" -o girl.glb
+          M2=".com/KhronosGroup/glTF-Sample-Assets/main/Models/CesiumMan/glTF-Binary/CesiumMan.glb"
+          curl -L "${M1}${M2}" -o boy.glb
+          G1="https://raw.githubusercontent"
+          G2=".com/mrdoob/three.js/r128/examples/models/gltf/Michelle.glb"
+          curl -L "${G1}${G2}" -o girl.glb
       - name: Save to Repo
         run: |
           git config user.name "GitHub Action"
           git config user.email "action@github.com"
           git add boy.glb girl.glb
-          git commit -m "Add animated boy and girl models"
+          git commit -m "Replace robot with real human models"
           git push
