@@ -568,34 +568,15 @@ function animate() {
   const moveZ = isSprinting ? -1 : joyZ;
 
     if (moveX !== 0 || moveZ !== 0) {
+    if (mixer) mixer.timeScale = isSprinting ? 1.6 : 1.0;
     const angle = Math.atan2(moveX, moveZ) + camYaw;
     const speed = isSprinting ? 0.28 : (stance === 'stand' ? 0.16 : 0.08);
     player.position.x += Math.sin(angle) * speed;
     player.position.z += Math.cos(angle) * speed;
     player.rotation.y = angle;
-
-    if (mixer && walkAction) {
-      switchAnimation(isSprinting ? runAction : walkAction);
-    } else if (humanModel && humanModel.userData.bones) {
-      walkCycle += isSprinting ? 0.35 : 0.22;
-      const b = humanModel.userData.bones;
-      if (b.leftLegBone) b.leftLegBone.rotation.x = Math.sin(walkCycle) * 0.65;
-      if (b.rightLegBone) b.rightLegBone.rotation.x = -Math.sin(walkCycle) * 0.65;
-      if (b.leftArmBone) b.leftArmBone.rotation.x = -Math.sin(walkCycle) * 0.55;
-      if (b.rightArmBone) b.rightArmBone.rotation.x = Math.sin(walkCycle) * 0.55;
-      humanModel.position.y = Math.abs(Math.sin(walkCycle)) * 0.08;
-    }
+    switchAnimation(isSprinting ? runAction : walkAction);
   } else {
-    if (mixer && idleAction) {
-      switchAnimation(idleAction);
-    } else if (humanModel && humanModel.userData.bones) {
-      const b = humanModel.userData.bones;
-      if (b.leftLegBone) b.leftLegBone.rotation.x = 0;
-      if (b.rightLegBone) b.rightLegBone.rotation.x = 0;
-      if (b.leftArmBone) b.leftArmBone.rotation.x = 0;
-      if (b.rightArmBone) b.rightArmBone.rotation.x = 0;
-      humanModel.position.y = 0;
-    }
+    if (mixer) mixer.timeScale = 0; // থামলে অ্যানিমেশন স্থির হয়ে দাঁড়িয়ে থাকবে
   }
 
   // পুরো মাঠের চারপাশে অদৃশ্য বেড়া (Invisible Boundary)
