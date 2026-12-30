@@ -199,7 +199,7 @@ function loadCharacterModel(fileName) {
   runAction = null;
   activeAction = null;
 
-  gltfLoader.load(fileName + '?v=500', function (gltf) {
+  gltfLoader.load(fileName + '?v=600', function (gltf) {
     humanModel = gltf.scene;
 
     // মডেলের উচ্চতা স্বয়ংক্রিয়ভাবে ঠিক করা (যাতে মাটির নিচে বা আকাশে না যায়)
