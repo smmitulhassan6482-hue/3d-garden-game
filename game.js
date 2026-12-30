@@ -202,7 +202,8 @@ function loadCharacterModel(fileName) {
   gltfLoader.load(fileName + '?v=600', function (gltf) {
     humanModel = gltf.scene;
 
-         humanModel.scale.set(1.15, 1.15, 1.15);
+    const s = fileName.includes('girl') ? 0.012 : 1.15;
+    humanModel.scale.set(s, s, s);
     humanModel.position.set(0, 0, 0);
     humanModel.rotation.y = 0;    
   
@@ -575,8 +576,11 @@ function animate() {
     player.position.z += Math.cos(angle) * speed;
     player.rotation.y = angle;
     switchAnimation(isSprinting ? runAction : walkAction);
-  } else {
-    if (mixer) mixer.timeScale = 0; // থামলে অ্যানিমেশন স্থির হয়ে দাঁড়িয়ে থাকবে
+    } else {
+    if (mixer) {
+      mixer.setTime(0); // থামলে দুই পা সোজা করে দাঁড়াবে
+      mixer.timeScale = 0;
+    }
   }
 
   // পুরো মাঠের চারপাশে অদৃশ্য বেড়া (Invisible Boundary)
