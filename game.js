@@ -213,12 +213,23 @@ function loadCharacterModel(fileName) {
     humanModel.position.y = -updatedBox.min.y;
     humanModel.rotation.y = Math.PI;
 
+        let leftLegBone = null, rightLegBone = null;
+    let leftArmBone = null, rightArmBone = null;
+
     humanModel.traverse((obj) => {
       if (obj.isMesh) {
         obj.castShadow = true;
         obj.receiveShadow = true;
       }
+      if (obj.isBone) {
+        const n = obj.name.toLowerCase();
+        if (n.includes('leftupleg') || n.includes('thigh_l') || n.includes('leg_l')) leftLegBone = obj;
+        if (n.includes('rightupleg') || n.includes('thigh_r') || n.includes('leg_r')) rightLegBone = obj;
+        if (n.includes('leftarm') || n.includes('upperarm_l') || n.includes('arm_l')) leftArmBone = obj;
+        if (n.includes('rightarm') || n.includes('upperarm_r') || n.includes('arm_r')) rightArmBone = obj;
+      }
     });
+    humanModel.userData.bones = { leftLegBone, rightLegBone, leftArmBone, rightArmBone };
 
     player.add(humanModel);
 
@@ -566,17 +577,37 @@ function animate() {
   const moveX = isSprinting ? 0 : joyX;
   const moveZ = isSprinting ? -1 : joyZ;
 
-  if (moveX !== 0 || moveZ !== 0) {
+    if (moveX !== 0 || moveZ !== 0) {
     const angle = Math.atan2(moveX, moveZ) + camYaw;
     const speed = isSprinting ? 0.28 : (stance === 'stand' ? 0.16 : 0.08);
     player.position.x += Math.sin(angle) * speed;
     player.position.z += Math.cos(angle) * speed;
     player.rotation.y = angle;
 
-  switchAnimation(isSprinting ? runAction : walkAction);
+    if (mixer && walkAction) {
+      switchAnimation(isSprinting ? runAction : walkAction);
+    } else if (humanModel && humanModel.userData.bones) {
+      walkCycle += isSprinting ? 0.35 : 0.22;
+      const b = humanModel.userData.bones;
+      if (b.leftLegBone) b.leftLegBone.rotation.x = Math.sin(walkCycle) * 0.65;
+      if (b.rightLegBone) b.rightLegBone.rotation.x = -Math.sin(walkCycle) * 0.65;
+      if (b.leftArmBone) b.leftArmBone.rotation.x = -Math.sin(walkCycle) * 0.55;
+      if (b.rightArmBone) b.rightArmBone.rotation.x = Math.sin(walkCycle) * 0.55;
+      humanModel.position.y = Math.abs(Math.sin(walkCycle)) * 0.08;
+    }
   } else {
-    switchAnimation(idleAction);
+    if (mixer && idleAction) {
+      switchAnimation(idleAction);
+    } else if (humanModel && humanModel.userData.bones) {
+      const b = humanModel.userData.bones;
+      if (b.leftLegBone) b.leftLegBone.rotation.x = 0;
+      if (b.rightLegBone) b.rightLegBone.rotation.x = 0;
+      if (b.leftArmBone) b.leftArmBone.rotation.x = 0;
+      if (b.rightArmBone) b.rightArmBone.rotation.x = 0;
+      humanModel.position.y = 0;
+    }
   }
+
   // পুরো মাঠের চারপাশে অদৃশ্য বেড়া (Invisible Boundary)
   player.position.x = Math.max(-40, Math.min(40, player.position.x));
   player.position.z = Math.max(-95, Math.min(90, player.position.z));
@@ -592,11 +623,11 @@ function animate() {
   }
 
   // থার্ড-পারসন অরবিট ক্যামেরা (যেকোনো দিকে ঘোরানো যাবে)
-  const camDist = 10;
+  const camDist = 4.2;
   camera.position.x = player.position.x + Math.sin(camYaw) * camDist * Math.cos(camPitch);
   camera.position.z = player.position.z + Math.cos(camYaw) * camDist * Math.cos(camPitch);
   camera.position.y = player.position.y + 2 + Math.sin(camPitch) * camDist;
-  camera.lookAt(player.position.x, player.position.y + 1.8, player.position.z);
+  camera.lookAt(player.position.x, player.position.y + 1.55, player.position.z);
 
   renderer.render(scene, camera);
 }
