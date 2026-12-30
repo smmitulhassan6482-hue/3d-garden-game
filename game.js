@@ -487,8 +487,13 @@ function doInteract() {
 let walkCycle = 0;
 function animate() {
   requestAnimationFrame(animate);
-
-    // বসা ও শোয়ার উচ্চতা ও ভঙ্গি পরিবর্তন
+  // আকাশে সাদা মেঘ ভেসে বেড়ানো
+  clouds.forEach(c => {
+    c.position.x += 0.025;
+    if (c.position.x > 100) c.position.x = -100;
+  });
+   
+  // বসা ও শোয়ার উচ্চতা ও ভঙ্গি পরিবর্তন
   if (stance === 'crouch') {
     torso.position.y = 0.85;
     head.position.y = 1.65;
