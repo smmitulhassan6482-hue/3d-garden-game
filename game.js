@@ -94,21 +94,40 @@ for (let g = 0; g < 5; g++) {
   createSingleGarden(g, -22, zPos);
   createSingleGarden(g + 5, 22, zPos);
 }
-
-// ৬. বাগানের বাইরে সারিবদ্ধ ৩টি বাজারের দোকান (Seed, Tool, Sell Shop)
+// ৬. দুই সারির মাঝখানের রাস্তার এক মাথায় ৩টি দোকান (Seed, Tool, Sell Shop)
 function createStall(x, z, color) {
   const stall = new THREE.Group();
-  const base = new THREE.Mesh(new THREE.BoxGeometry(4.5, 1.3, 2.5), new THREE.MeshLambertMaterial({ color: 0x475569 }));
+
+  const base = new THREE.Mesh(
+    new THREE.BoxGeometry(5, 1.3, 2.5),
+    new THREE.MeshLambertMaterial({ color: 0x475569 })
+  );
   base.position.y = 0.65;
-  const top = new THREE.Mesh(new THREE.BoxGeometry(5, 0.5, 3), new THREE.MeshLambertMaterial({ color: color }));
-  top.position.y = 3.2;
-  stall.add(base, top);
+  base.castShadow = true;
+
+  const poleMat = new THREE.MeshLambertMaterial({ color: 0x78350f });
+  const p1 = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 3.2), poleMat);
+  p1.position.set(-2.2, 1.6, -1);
+  const p2 = p1.clone(); p2.position.set(2.2, 1.6, -1);
+  const p3 = p1.clone(); p3.position.set(-2.2, 1.6, 1);
+  const p4 = p1.clone(); p4.position.set(2.2, 1.6, 1);
+
+  const top = new THREE.Mesh(
+    new THREE.BoxGeometry(5.4, 0.45, 3.2),
+    new THREE.MeshLambertMaterial({ color: color })
+  );
+  top.position.y = 3.3;
+  top.castShadow = true;
+
+  stall.add(base, p1, p2, p3, p4, top);
   stall.position.set(x, 0, z);
   scene.add(stall);
 }
-createStall(-18, -8, 0x0ea5e9);  // Seed Shop
-createStall(-18, 0, 0x22c55e);   // Tool Shop
-createStall(-18, 8, 0xeab308);   // Sell Shop
+
+createStall(-6.5, -85, 0x0ea5e9); // ১. Seed Shop (নীল)
+createStall(0, -85, 0x22c55e);    // ২. Water & Tool Shop (সবুজ)
+createStall(6.5, -85, 0xeab308);  // ৩. Sell Shop (হলুদ)
+
 
 // ৭. প্লেয়ার ক্যারেক্টার (হাত, পা, জামা ও চুলসহ)
 const player = new THREE.Group();
