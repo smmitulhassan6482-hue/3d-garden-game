@@ -203,7 +203,7 @@ function loadCharacterModel(fileName) {
     humanModel = gltf.scene;
 
         // মডেলের স্বাভাবিক মানুষের সাইজ সেট করা
-        humanModel.scale.set(0.0135, 0.0135, 0.0135);
+          humanModel.scale.set(0.10, 0.10, 0.10);
     humanModel.position.y = 0;
     humanModel.rotation.y = Math.PI;
 
