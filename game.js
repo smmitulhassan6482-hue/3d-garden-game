@@ -199,7 +199,7 @@ function loadCharacterModel(fileName) {
   runAction = null;
   activeAction = null;
 
-    gltfLoader.load(fileName + '?v=800', function (gltf) {
+    gltfLoader.load(fileName + '?v=900', function (gltf) {
     humanModel = gltf.scene;
 
     // মডেলের আসল উচ্চতা মেপে ঠিক ২.২ ইউনিট (স্বাভাবিক মানুষের সমান) করা
