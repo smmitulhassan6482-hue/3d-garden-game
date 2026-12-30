@@ -478,6 +478,9 @@ function animate() {
     leftLeg.rotation.x = 0;
     rightLeg.rotation.x = 0;
   }
+  // পুরো মাঠের চারপাশে অদৃশ্য বেড়া (Invisible Boundary)
+  player.position.x = Math.max(-40, Math.min(40, player.position.x));
+  player.position.z = Math.max(-95, Math.min(90, player.position.z));
 
   // জাম্প গ্র্যাভিটি
   player.position.y += velocityY;
