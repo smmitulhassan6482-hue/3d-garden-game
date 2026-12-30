@@ -175,7 +175,7 @@ createStall(-6.5, -85, 0x0ea5e9); // ১. Seed Shop (নীল)
 createStall(0, -85, 0x22c55e);    // ২. Water & Tool Shop (সবুজ)
 createStall(6.5, -85, 0xeab308);  // ৩. Sell Shop (হলুদ)
 
-// ৭. আসল মানুষের মতো থ্রিডি ক্যারেক্টার (human.glb) ও অ্যানিমেশন লোড করা
+// ৭. আসল ছেলে ও মেয়ে থ্রিডি ক্যারেক্টার (boy.glb ও girl.glb) লোড করা
 const player = new THREE.Group();
 player.position.set(0, 0, -76);
 scene.add(player);
@@ -185,30 +185,55 @@ let idleAction = null, walkAction = null, runAction = null;
 let activeAction = null;
 let humanModel = null;
 const clock = new THREE.Clock();
+const gltfLoader = new THREE.GLTFLoader();
 
-const loader = new THREE.GLTFLoader();
-loader.load('human.glb', function (gltf) {
-  humanModel = gltf.scene;
-  humanModel.scale.set(1.35, 1.35, 1.35);
-  humanModel.rotation.y = Math.PI; // ক্যামেরার বিপরীতে সামনের দিকে মুখ করা
-  humanModel.traverse((obj) => {
-    if (obj.isMesh) {
-      obj.castShadow = true;
-      obj.receiveShadow = true;
+function loadCharacterModel(fileName) {
+  // আগের মডেল সরানো
+  if (humanModel) {
+    player.remove(humanModel);
+    humanModel = null;
+  }
+  mixer = null;
+  idleAction = null;
+  walkAction = null;
+  runAction = null;
+  activeAction = null;
+
+  gltfLoader.load(fileName + '?v=500', function (gltf) {
+    humanModel = gltf.scene;
+
+    // মডেলের উচ্চতা স্বয়ংক্রিয়ভাবে ঠিক করা (যাতে মাটির নিচে বা আকাশে না যায়)
+    const box = new THREE.Box3().setFromObject(humanModel);
+    const size = box.getSize(new THREE.Vector3());
+    const scaleFactor = 2.4 / (size.y || 1);
+    humanModel.scale.set(scaleFactor, scaleFactor, scaleFactor);
+
+    // পা মাটির সাথে সমান করা
+    const updatedBox = new THREE.Box3().setFromObject(humanModel);
+    humanModel.position.y = -updatedBox.min.y;
+    humanModel.rotation.y = Math.PI;
+
+    humanModel.traverse((obj) => {
+      if (obj.isMesh) {
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+      }
+    });
+
+    player.add(humanModel);
+
+    // মডেলে অ্যানিমেশন থাকলে তা চালু করা
+    if (gltf.animations && gltf.animations.length > 0) {
+      mixer = new THREE.AnimationMixer(humanModel);
+      const anims = gltf.animations;
+      idleAction = mixer.clipAction(anims[0]);
+      walkAction = anims.length > 1 ? mixer.clipAction(anims[1]) : idleAction;
+      runAction = anims.length > 2 ? mixer.clipAction(anims[2]) : walkAction;
+      idleAction.play();
+      activeAction = idleAction;
     }
   });
-  player.add(humanModel);
-
-  // আসল মানুষের হাঁটা, দৌড়ানো ও দাঁড়ানোর অ্যানিমেশন সেটআপ
-  mixer = new THREE.AnimationMixer(humanModel);
-  const anims = gltf.animations;
-  idleAction = mixer.clipAction(anims[0]); // দাঁড়িয়ে থাকা (Idle)
-  runAction = mixer.clipAction(anims[1]);  // জোরে দৌড়ানো (Run)
-  walkAction = mixer.clipAction(anims[3]); // সাধারণ হাঁটা (Walk)
-
-  idleAction.play();
-  activeAction = idleAction;
-});
+}
 
 function switchAnimation(newAction) {
   if (!newAction || activeAction === newAction) return;
@@ -218,23 +243,14 @@ function switchAnimation(newAction) {
 }
 
 function setGender(gender) {
-  if (!humanModel) return;
-  // ছেলে ও মেয়ে মোডের জন্য পোশাকের রঙ ও আকার পরিবর্তন
-  humanModel.traverse((child) => {
-    if (child.isMesh && child.material) {
-      if (gender === 'girl') {
-        child.material.color.setHex(0xff80ab); // মেয়ে মোড
-        humanModel.scale.set(1.25, 1.30, 1.25);
-      } else {
-        child.material.color.setHex(0xffffff); // ছেলে মোড (আসল রঙ)
-        humanModel.scale.set(1.35, 1.35, 1.35);
-      }
-    }
-  });
+  loadCharacterModel(gender === 'girl' ? 'girl.glb' : 'boy.glb');
   document.getElementById('btn-boy').classList.toggle('active', gender === 'boy');
   document.getElementById('btn-girl').classList.toggle('active', gender === 'girl');
-  showMsg(gender === 'boy' ? '👦 ছেলে ক্যারেক্টার!' : '👧 মেয়ে ক্যারেক্টার!');
+  showMsg(gender === 'boy' ? '👦 ছেলে ক্যারেক্টার লোড হচ্ছে...' : '👧 মেয়ে ক্যারেক্টার লোড হচ্ছে...');
 }
+
+// শুরুতে ছেলে ক্যারেক্টার লোড করা
+loadCharacterModel('boy.glb');
 
 // ৮. গেম স্টেট ও ইনভেন্টরি
 let coins = 500;
@@ -534,16 +550,15 @@ function animate() {
 
   // বসা ও শোয়ার ভঙ্গি (আসল মডেলের জন্য)
   if (humanModel) {
-    if (stance === 'crouch') {
-      humanModel.scale.y = 0.85;
+        if (stance === 'crouch') {
+      humanModel.scale.y = humanModel.scale.x * 0.65;
       humanModel.rotation.x = 0;
     } else if (stance === 'prone') {
       humanModel.rotation.x = Math.PI / 2;
       humanModel.position.y = 0.35;
     } else {
-      humanModel.scale.y = 1.35;
+      humanModel.scale.y = humanModel.scale.x;
       humanModel.rotation.x = 0;
-      humanModel.position.y = 0;
     }
   }
 
