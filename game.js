@@ -202,7 +202,7 @@ function loadCharacterModel(fileName) {
   gltfLoader.load(fileName + '?v=600', function (gltf) {
     humanModel = gltf.scene;
 
-         humanModel.scale.set(0.90, 0.90, 0.90);
+         humanModel.scale.set(1.15, 1.15, 1.15);
     humanModel.position.set(0, 0, 0);
     humanModel.rotation.y = Math.PI;    
   
@@ -617,11 +617,11 @@ function animate() {
   }
 
   // থার্ড-পারসন অরবিট ক্যামেরা (যেকোনো দিকে ঘোরানো যাবে)
-  const camDist = 4.2;
+  const camDist = 3.2;
   camera.position.x = player.position.x + Math.sin(camYaw) * camDist * Math.cos(camPitch);
   camera.position.z = player.position.z + Math.cos(camYaw) * camDist * Math.cos(camPitch);
   camera.position.y = player.position.y + 2 + Math.sin(camPitch) * camDist;
-  camera.lookAt(player.position.x, player.position.y + 1.55, player.position.z);
+  camera.lookAt(player.position.x, player.position.y + 1.2, player.position.z);
 
   renderer.render(scene, camera);
 }
