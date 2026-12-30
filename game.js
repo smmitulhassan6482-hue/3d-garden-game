@@ -202,14 +202,9 @@ function loadCharacterModel(fileName) {
   gltfLoader.load(fileName + '?v=600', function (gltf) {
     humanModel = gltf.scene;
 
-            humanModel.scale.set(1, 1, 1);
-    humanModel.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(humanModel);
-    const height = box.max.y - box.min.y;
-    const s = height > 0 ? (2.2 / height) : 0.02;
-    humanModel.scale.set(s, s, s);
-    humanModel.position.set(0, -box.min.y * s, 0);
-    humanModel.rotation.y = Math.PI;
+       humanModel.scale.set(0.022, 0.022, 0.022);
+    humanModel.position.set(0, 0, 0);
+    humanModel.rotation.y = Math.PI;         
 
         let leftLegBone = null, rightLegBone = null;
     let leftArmBone = null, rightArmBone = null;
