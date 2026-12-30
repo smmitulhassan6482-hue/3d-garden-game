@@ -583,7 +583,7 @@ function animate() {
     } else {
     if (mixer) {
       mixer.setTime(0); // থামলে দুই পা সোজা করে দাঁড়াবে
-      mixer.timeScale = 0;
+      mixer.timeScale = 1.0;
     }
   }
 
