@@ -199,13 +199,18 @@ function loadCharacterModel(fileName) {
   runAction = null;
   activeAction = null;
 
-  gltfLoader.load(fileName + '?v=600', function (gltf) {
+    gltfLoader.load(fileName + '?v=700', function (gltf) {
     humanModel = gltf.scene;
 
-    const s = fileName.includes('girl') ? 0.012 : 1.15;
+    // মডেলের আসল উচ্চতা মেপে ঠিক ২.২ ইউনিট (স্বাভাবিক মানুষের সমান) করা
+    humanModel.scale.set(1, 1, 1);
+    humanModel.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(humanModel);
+    const height = (box.max.y - box.min.y) || 1;
+    const s = 2.2 / height;
     humanModel.scale.set(s, s, s);
-    humanModel.position.set(0, 0, 0);
-    humanModel.rotation.y = 0;    
+    humanModel.position.set(0, -box.min.y * s, 0);
+    humanModel.rotation.y = Math.PI;
   
          humanModel.traverse((obj) => {
       if (obj.isMesh) {
