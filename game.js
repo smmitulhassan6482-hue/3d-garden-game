@@ -6,12 +6,15 @@ scene.fog = new THREE.FogExp2(0x87cefa, 0.0045); // দূরের দিগন
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 300);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.25;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
 
 // ২. বাস্তব সূর্য, সূর্যের আভা ও সোনালি আলো
-const hemiLight = new THREE.HemisphereLight(0x87ceeb, 0x3b8c3e, 0.65); // আকাশ ও মাটির প্রাকৃতিক আলো
+const hemiLight = new THREE.HemisphereLight(0xffffff, 0x88cc88, 1.1);
 scene.add(hemiLight);
 
 const sunLight = new THREE.DirectionalLight(0xfff4d6, 1.1); // উষ্ণ সূর্যের আলো
@@ -212,12 +215,20 @@ function loadCharacterModel(fileName) {
     humanModel.position.set(0, -box.min.y * s, 0);
     humanModel.rotation.y = 0;
   
-         humanModel.traverse((obj) => {
+        humanModel.traverse((obj) => {
       if (obj.isMesh) {
         obj.castShadow = true;
         obj.receiveShadow = true;
+        if (obj.material) {
+          obj.material.metalness = 0.05;
+          obj.material.roughness = 0.75;
+          if (obj.material.map) {
+            obj.material.map.encoding = THREE.sRGBEncoding;
+          }
+          obj.material.needsUpdate = true;
+        }
       }
-    });   
+    });
 
     player.add(humanModel);
 
