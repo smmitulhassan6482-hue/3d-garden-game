@@ -7,18 +7,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch GLTFLoader and Human GLB
+      - name: Fetch Animated Boy and Girl GLB
         run: |
-          U1="https://cdn.jsdelivr"
-          U2=".net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"
-          curl -L "${U1}${U2}" -o GLTFLoader.js
           M1="https://raw.githubusercontent"
-          M2=".com/mrdoob/three.js/r128/examples/models/gltf/Soldier.glb"
-          curl -L "${M1}${M2}" -o human.glb
+          M2=".com/mrdoob/three.js/r128/examples/models/gltf/"
+          curl -L "${M1}${M2}Xbot.glb" -o boy.glb
+          curl -L "${M1}${M2}Michelle.glb" -o girl.glb
       - name: Save to Repo
         run: |
           git config user.name "GitHub Action"
           git config user.email "action@github.com"
-          git add GLTFLoader.js human.glb
-          git commit -m "Add GLTFLoader and realistic human model"
+          git add boy.glb girl.glb
+          git commit -m "Add animated boy and girl models"
           git push
