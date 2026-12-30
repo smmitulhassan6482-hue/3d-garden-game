@@ -25,63 +25,74 @@ ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
 scene.add(ground);
 
-// ৪. বাগানের কাঠের বেড়া (Wooden Fence) ও বাগানবাড়ি (Garden House)
-const fenceMat = new THREE.MeshLambertMaterial({ color: 0x5c3a21 });
-function createFence(x, z, w, d) {
-  const f = new THREE.Mesh(new THREE.BoxGeometry(w, 1.4, d), fenceMat);
-  f.position.set(x, 0.7, z);
-  f.castShadow = true;
-  scene.add(f);
-}
-// বাগানের চারপাশের সীমানা বেড়া (সামনে গেট খোলা)
-createFence(0, -14, 24, 0.4);   // পেছনের বেড়া
-createFence(-12, 0, 0.4, 28);   // বাম পাশের বেড়া
-createFence(12, 0, 0.4, 28);    // ডান পাশের বেড়া
-createFence(-7.5, 14, 9, 0.4);  // সামনের বাম অংশ
-createFence(7.5, 14, 9, 0.4);   // সামনের ডান অংশ
-
-// বাগানবাড়ি (Garden House)
-const house = new THREE.Group();
-const wall = new THREE.Mesh(new THREE.BoxGeometry(5, 3.5, 4), new THREE.MeshLambertMaterial({ color: 0xd9cbb8 }));
-wall.position.y = 1.75;
-const roof = new THREE.Mesh(new THREE.ConeGeometry(4.2, 2.2, 4), new THREE.MeshLambertMaterial({ color: 0x8b261d }));
-roof.position.y = 4.5;
-roof.rotation.y = Math.PI / 4;
-house.add(wall, roof);
-house.position.set(0, 0, -10.5);
-scene.add(house);
-
-// ৫. বাগানের ভেতরে ৬টি বড় মাটির প্লট (ভিডিওর মতো ২ সারিতে ৩টি করে)
+// ৪ ও ৫. ১০টি আলাদা বাগান তৈরি (বামপাশে ৫টি, ডানপাশে ৫টি — প্রতিটিতে ৬টি করে প্লট)
 const plots = [];
+const fenceMat = new THREE.MeshLambertMaterial({ color: 0x5c3a21 });
 const plotMat = new THREE.MeshLambertMaterial({ color: 0x6e472b });
-const borderMat = new THREE.MeshLambertMaterial({ color: 0x3e2716 });
 
-for (let i = 0; i < 6; i++) {
-  const col = i % 2;       // ২ কলাম (বাম ও ডান)
-  const row = Math.floor(i / 2); // ৩ সারি
-  const px = col === 0 ? -5.5 : 5.5;
-  const pz = -4 + row * 6.5;
+function createSingleGarden(gardenIndex, centerX, centerZ) {
+  const gardenGroup = new THREE.Group();
+  gardenGroup.position.set(centerX, 0, centerZ);
+  scene.add(gardenGroup);
 
-  const plotGroup = new THREE.Group();
-  const soil = new THREE.Mesh(new THREE.BoxGeometry(7.5, 0.25, 4.8), plotMat);
-  soil.position.y = 0.12;
-  soil.receiveShadow = true;
-  plotGroup.add(soil);
+  const addFence = (x, z, w, d) => {
+    const f = new THREE.Mesh(new THREE.BoxGeometry(w, 1.3, d), fenceMat);
+    f.position.set(x, 0.65, z);
+    f.castShadow = true;
+    gardenGroup.add(f);
+  };
 
-  plotGroup.position.set(px, 0, pz);
-  scene.add(plotGroup);
+  addFence(0, -13, 22, 0.4);
+  addFence(0, 13, 22, 0.4);
 
-  plots.push({
-    id: i,
-    x: px,
-    z: pz,
-    hasPlant: false,
-    type: 'coconut',
-    growth: 0,      // 0 থেকে 100%
-    watered: false,
-    treeMesh: null,
-    labelSprite: null
-  });
+  if (centerX < 0) {
+    addFence(-11, 0, 0.4, 26);
+    addFence(11, -8, 0.4, 10);
+    addFence(11, 8, 0.4, 10);
+  } else {
+    addFence(11, 0, 0.4, 26);
+    addFence(-11, -8, 0.4, 10);
+    addFence(-11, 8, 0.4, 10);
+  }
+
+  const house = new THREE.Group();
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(4.5, 3.2, 3.8), new THREE.MeshLambertMaterial({ color: 0xd9cbb8 }));
+  wall.position.y = 1.6;
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(3.8, 2, 4), new THREE.MeshLambertMaterial({ color: 0x8b261d }));
+  roof.position.y = 4.1;
+  roof.rotation.y = Math.PI / 4;
+  house.add(wall, roof);
+  house.position.set(0, 0, -9.8);
+  gardenGroup.add(house);
+
+  for (let i = 0; i < 6; i++) {
+    const col = i % 2;
+    const row = Math.floor(i / 2);
+    const localX = col === 0 ? -5 : 5;
+    const localZ = -3.5 + row * 6;
+
+    const soil = new THREE.Mesh(new THREE.BoxGeometry(7, 0.25, 4.5), plotMat);
+    soil.position.set(localX, 0.12, localZ);
+    soil.receiveShadow = true;
+    gardenGroup.add(soil);
+
+    plots.push({
+      id: `${gardenIndex}-${i}`,
+      x: centerX + localX,
+      z: centerZ + localZ,
+      hasPlant: false,
+      type: 'coconut',
+      growth: 0,
+      treeMesh: null,
+      labelSprite: null
+    });
+  }
+}
+
+for (let g = 0; g < 5; g++) {
+  const zPos = (g - 2) * 32;
+  createSingleGarden(g, -22, zPos);
+  createSingleGarden(g + 5, 22, zPos);
 }
 
 // ৬. বাগানের বাইরে সারিবদ্ধ ৩টি বাজারের দোকান (Seed, Tool, Sell Shop)
