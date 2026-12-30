@@ -204,7 +204,7 @@ function loadCharacterModel(fileName) {
 
          humanModel.scale.set(1.15, 1.15, 1.15);
     humanModel.position.set(0, 0, 0);
-    humanModel.rotation.y = Math.PI;    
+    humanModel.rotation.y = 0;    
   
         humanModel.traverse((obj) => {
       if (obj.isMesh) {
