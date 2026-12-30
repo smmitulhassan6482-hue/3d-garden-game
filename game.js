@@ -633,6 +633,7 @@ function animate() {
   } else {
     leftLeg.rotation.x = 0;
     rightLeg.rotation.x = 0;
+     leftArm.rotation.x = 0;
   }
   // পুরো মাঠের চারপাশে অদৃশ্য বেড়া (Invisible Boundary)
   player.position.x = Math.max(-40, Math.min(40, player.position.x));
