@@ -206,33 +206,34 @@ function loadCharacterModel(fileName) {
     humanModel.position.set(0, 0, 0);
     humanModel.rotation.y = Math.PI;    
   
-        let leftLegBone = null, rightLegBone = null;
-    let leftArmBone = null, rightArmBone = null;
-
-    humanModel.traverse((obj) => {
+        humanModel.traverse((obj) => {
       if (obj.isMesh) {
         obj.castShadow = true;
         obj.receiveShadow = true;
-      }
-      if (obj.isBone) {
-        const n = obj.name.toLowerCase();
-        if (n.includes('leftupleg') || n.includes('thigh_l') || n.includes('leg_l')) leftLegBone = obj;
-        if (n.includes('rightupleg') || n.includes('thigh_r') || n.includes('leg_r')) rightLegBone = obj;
-        if (n.includes('leftarm') || n.includes('upperarm_l') || n.includes('arm_l')) leftArmBone = obj;
-        if (n.includes('rightarm') || n.includes('upperarm_r') || n.includes('arm_r')) rightArmBone = obj;
+        if (obj.name.toLowerCase().includes('surface')) {
+          obj.material.color.setHex(0x1d4ed8);
+        } else if (obj.name.toLowerCase().includes('joints')) {
+          obj.material.color.setHex(0xf1c27d);
+        }
       }
     });
-    humanModel.userData.bones = { leftLegBone, rightLegBone, leftArmBone, rightArmBone };
 
     player.add(humanModel);
 
     // মডেলে অ্যানিমেশন থাকলে তা চালু করা
-    if (gltf.animations && gltf.animations.length > 0) {
+        if (gltf.animations && gltf.animations.length > 0) {
       mixer = new THREE.AnimationMixer(humanModel);
       const anims = gltf.animations;
-      idleAction = mixer.clipAction(anims[0]);
-      walkAction = anims.length > 1 ? mixer.clipAction(anims[1]) : idleAction;
-      runAction = anims.length > 2 ? mixer.clipAction(anims[2]) : walkAction;
+      const findAnim = (name) => anims.find(a => a.name.toLowerCase().includes(name));
+
+      const idleClip = findAnim('idle') || anims[0];
+      const walkClip = findAnim('walk') || anims[anims.length - 1];
+      const runClip = findAnim('run') || walkClip;
+
+      idleAction = mixer.clipAction(idleClip);
+      walkAction = mixer.clipAction(walkClip);
+      runAction = mixer.clipAction(runClip);
+
       idleAction.play();
       activeAction = idleAction;
     }
