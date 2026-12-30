@@ -222,14 +222,19 @@ function loadCharacterModel(fileName) {
     player.add(humanModel);
 
     // মডেলে অ্যানিমেশন থাকলে তা চালু করা
-       if (gltf.animations && gltf.animations.length > 0) {
+      if (gltf.animations && gltf.animations.length > 0) {
       mixer = new THREE.AnimationMixer(humanModel);
       const anims = gltf.animations;
-      const findAnim = (name) => anims.find(a => a.name.toLowerCase().includes(name));
 
-      const walkClip = findAnim('walk') || findAnim('run') || anims[anims.length - 1] || anims[0];
-      const runClip = findAnim('run') || walkClip;
-      const idleClip = findAnim('idle') || walkClip;
+      // হাঁটার অ্যানিমেশন খুঁজে বের করা (নাম অথবা সবচেয়ে বড় চলমান ক্লিপ)
+      let walkClip = anims.find(a => /walk|run|move|step/i.test(a.name));
+      if (!walkClip) {
+        // যে ক্লিপটির সময়কাল সবচেয়ে বড় (স্থির পোজ নয়), সেটি বেছে নেওয়া
+        walkClip = [...anims].sort((a, b) => b.duration - a.duration)[0];
+      }
+
+      const runClip = anims.find(a => /run|sprint/i.test(a.name)) || walkClip;
+      const idleClip = anims.find(a => /idle|stand/i.test(a.name)) || walkClip;
 
       idleAction = mixer.clipAction(idleClip);
       walkAction = mixer.clipAction(walkClip);
