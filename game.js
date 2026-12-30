@@ -202,9 +202,9 @@ function loadCharacterModel(fileName) {
   gltfLoader.load(fileName + '?v=600', function (gltf) {
     humanModel = gltf.scene;
 
-         humanModel.scale.set(0.45, 0.45, 0.45);
+         humanModel.scale.set(0.90, 0.90, 0.90);
     humanModel.position.set(0, 0, 0);
-    humanModel.rotation.y = Math.PI;
+    humanModel.rotation.y = Math.PI;    
   
         let leftLegBone = null, rightLegBone = null;
     let leftArmBone = null, rightArmBone = null;
