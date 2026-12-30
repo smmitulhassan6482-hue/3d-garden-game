@@ -222,28 +222,21 @@ function loadCharacterModel(fileName) {
     player.add(humanModel);
 
     // মডেলে অ্যানিমেশন থাকলে তা চালু করা
-      if (gltf.animations && gltf.animations.length > 0) {
+       // যেকোনো নামের অ্যানিমেশন ক্লিপ থাকলে সরাসরি প্রথমটিই চালু করা
+    if (gltf.animations && gltf.animations.length > 0) {
       mixer = new THREE.AnimationMixer(humanModel);
-      const anims = gltf.animations;
+      const clip = gltf.animations[0];
+      walkAction = mixer.clipAction(clip);
+      runAction = walkAction;
+      idleAction = walkAction;
 
-      // হাঁটার অ্যানিমেশন খুঁজে বের করা (নাম অথবা সবচেয়ে বড় চলমান ক্লিপ)
-      let walkClip = anims.find(a => /walk|run|move|step/i.test(a.name));
-      if (!walkClip) {
-        // যে ক্লিপটির সময়কাল সবচেয়ে বড় (স্থির পোজ নয়), সেটি বেছে নেওয়া
-        walkClip = [...anims].sort((a, b) => b.duration - a.duration)[0];
-      }
-
-      const runClip = anims.find(a => /run|sprint/i.test(a.name)) || walkClip;
-      const idleClip = anims.find(a => /idle|stand/i.test(a.name)) || walkClip;
-
-      idleAction = mixer.clipAction(idleClip);
-      walkAction = mixer.clipAction(walkClip);
-      runAction = mixer.clipAction(runClip);
-
-      walkAction.play();
+      walkAction.reset().play();
       activeAction = walkAction;
       mixer.timeScale = 0;
-    }     
+      showMsg('✅ অ্যানিমেশন পাওয়া গেছে: ' + clip.name);
+    } else {
+      showMsg('⚠️ এই ফাইলে অ্যানিমেশন নেই, অটো-ওয়াক চালু!');
+    }   
   });
 }
 
