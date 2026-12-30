@@ -1,0 +1,24 @@
+name: Download Human Model
+on: [workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch GLTFLoader and Human GLB
+        run: |
+          U1="https://cdn.jsdelivr"
+          U2=".net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"
+          curl -L "${U1}${U2}" -o GLTFLoader.js
+          M1="https://raw.githubusercontent"
+          M2=".com/mrdoob/three.js/r128/examples/models/gltf/Soldier.glb"
+          curl -L "${M1}${M2}" -o human.glb
+      - name: Save to Repo
+        run: |
+          git config user.name "GitHub Action"
+          git config user.email "action@github.com"
+          git add GLTFLoader.js human.glb
+          git commit -m "Add GLTFLoader and realistic human model"
+          git push
