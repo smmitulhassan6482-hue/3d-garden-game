@@ -273,3 +273,20 @@ canvas {
     height: 100vw !important;
   }
 }
+.char-btn {
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  color: #fff;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: bold;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.char-btn.active {
+  background: #3b82f6;
+  border-color: #facc15;
+  box-shadow: 0 0 8px #3b82f6;
+}
