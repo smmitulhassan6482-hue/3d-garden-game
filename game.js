@@ -206,7 +206,7 @@ function loadCharacterModel(gender) {
   activeAction = null;
 
   const prefix = gender === 'girl' ? 'girl' : 'boy';
-  const baseFile = `${prefix}_idle.glb?v=1200`;
+  const baseFile = `${prefix}_idle.glb?v=1400`;
 
   gltfLoader.load(baseFile, function (gltf) {
     humanModel = gltf.scene;
@@ -244,32 +244,45 @@ function loadCharacterModel(gender) {
     mixer = new THREE.AnimationMixer(humanModel);
 
     // দাঁড়ানো (Idle) অ্যানিমেশন সেট করা
-    if (gltf.animations && gltf.animations.length > 0) {
-      actions.idle = mixer.clipAction(gltf.animations[0]);
-      actions.idle.play();
-      activeAction = actions.idle;
-    }
+        if (gender === 'boy') {
+      const anims = gltf.animations || [];
+      const findClip = (word) => anims.find(a => a.name.toLowerCase().includes(word));
 
-    // বাকি ৫টি অ্যানিমেশন (Walk, Run, Jump, Crouch, Prone) উভয় ক্যারেক্টারের জন্য লোড করা
-    const animFiles = {
-      walk: `${prefix}_walk.glb?v=1050`,
-      run: `${prefix}_run.glb?v=1050`,
-      jump: `${prefix}_jump.glb?v=1050`,
-      crouch: `${prefix}_crouch.glb?v=1050`,
-      prone: `${prefix}_prone.glb?v=1050`
-    };
+      const idleClip = findClip('idle') || anims[0];
+      const walkClip = findClip('walk') || anims[1] || idleClip;
+      const runClip = findClip('run') || anims[2] || walkClip;
 
-    Object.keys(animFiles).forEach((key) => {
-      gltfLoader.load(animFiles[key], (animGltf) => {
-        if (animGltf.animations && animGltf.animations.length > 0) {
-          actions[key] = mixer.clipAction(animGltf.animations[0]);
-        }
+      if (idleClip) {
+        actions.idle = mixer.clipAction(idleClip);
+        actions.idle.play();
+        activeAction = actions.idle;
+      }
+      if (walkClip) actions.walk = mixer.clipAction(walkClip);
+      if (runClip) {
+        actions.run = mixer.clipAction(runClip);
+        actions.jump = actions.run; // লাফালে হাত-পা ছড়িয়ে দৌড়ানোর অ্যানিমেশন চলবে
+      }
+    } else {
+      if (gltf.animations && gltf.animations.length > 0) {
+        actions.idle = mixer.clipAction(gltf.animations[0]);
+        actions.idle.play();
+        activeAction = actions.idle;
+      }
+      const animFiles = {
+        walk: 'girl_walk.glb?v=1400',
+        run: 'girl_run.glb?v=1400',
+        jump: 'girl_jump.glb?v=1400',
+        crouch: 'girl_crouch.glb?v=1400',
+        prone: 'girl_prone.glb?v=1400'
+      };
+      Object.keys(animFiles).forEach((key) => {
+        gltfLoader.load(animFiles[key], (animGltf) => {
+          if (animGltf.animations && animGltf.animations.length > 0) {
+            actions[key] = mixer.clipAction(animGltf.animations[0]);
+          }
+        });
       });
-    });
-    }, undefined, function (error) {
-    showMsg('❌ এরর: ' + (error.message || baseFile + ' লোড হয়নি!'));
-  });
-}
+    }
 
 function playAnim(name) {
   const next = actions[name] || actions.walk || actions.idle;
@@ -589,41 +602,30 @@ function animate() {
   const moveZ = isSprinting ? -1 : joyZ;
   const isMoving = (moveX !== 0 || moveZ !== 0);
 
-   if (humanModel) {
+     if (humanModel) {
     const baseY = humanModel.userData.baseY || 0;
+    if (mixer) mixer.timeScale = 1.0;
 
     if (currentGender === 'girl') {
       humanModel.position.y = baseY;
       humanModel.rotation.x = 0;
       humanModel.rotation.z = 0;
-      if (mixer) mixer.timeScale = 1.0;
-
-      if (!isGrounded) playAnim('jump');
-      else if (stance === 'prone') playAnim('prone');
-      else if (stance === 'crouch') playAnim('crouch');
-      else if (isMoving) playAnim(isSprinting ? 'run' : 'walk');
-      else playAnim('idle');
     } else {
-      // আপনার নিজের থ্রিডি মডেলের জন্য পা মাটির ওপরে রেখে নড়াচড়া
-      if (stance === 'prone') {
-        humanModel.rotation.x = Math.PI / 2;
-        humanModel.rotation.z = 0;
-        humanModel.position.y = 0.25;
-      } else if (stance === 'crouch') {
-        humanModel.rotation.x = 0.25;
-        humanModel.rotation.z = isMoving ? Math.sin(Date.now() * 0.01) * 0.06 : 0;
-        humanModel.position.y = baseY - 0.55;
-      } else if (isMoving) {
-        const freq = isSprinting ? 0.018 : 0.012;
-        const bob = Math.abs(Math.sin(Date.now() * freq)) * (isSprinting ? 0.14 : 0.07);
-        humanModel.position.y = baseY + bob;
-        humanModel.rotation.x = isSprinting ? 0.24 : 0.06;
-        humanModel.rotation.z = Math.sin(Date.now() * freq) * (isSprinting ? 0.08 : 0.05);
-      } else {
-        humanModel.position.y = baseY;
-        humanModel.rotation.x = 0;
-        humanModel.rotation.z = 0;
-      }
+      humanModel.position.y = (stance === 'prone') ? 0.25 : (stance === 'crouch' ? baseY - 0.5 : baseY);
+      humanModel.rotation.x = (stance === 'prone') ? Math.PI / 2 : (stance === 'crouch' ? 0.25 : 0);
+      humanModel.rotation.z = 0;
+    }
+
+    if (!isGrounded) {
+      playAnim('jump');
+    } else if (stance === 'prone') {
+      playAnim('prone');
+    } else if (stance === 'crouch') {
+      playAnim('crouch');
+    } else if (isMoving) {
+      playAnim(isSprinting ? 'run' : 'walk');
+    } else {
+      playAnim('idle');
     }
   }   
 
