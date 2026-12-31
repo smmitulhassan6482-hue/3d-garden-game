@@ -206,7 +206,7 @@ function loadCharacterModel(gender) {
   activeAction = null;
 
   const prefix = gender === 'girl' ? 'girl' : 'boy';
-  const baseFile = `${prefix}_idle.glb?v=1050`;
+  const baseFile = `${prefix}_idle.glb?v=1200`;
 
   gltfLoader.load(baseFile, function (gltf) {
     humanModel = gltf.scene;
