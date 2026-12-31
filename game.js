@@ -189,7 +189,12 @@ let activeAction = null;
 let humanModel = null;
 let currentGender = 'boy';
 const clock = new THREE.Clock();
+
+// Draco কমপ্রেস করা .glb ফাইল লোড করার সেটআপ
+const dracoLoader = new THREE.DRACOLoader();
+dracoLoader.setDecoderPath('https://gstatic.com' + '/draco/versioned/decoders/1.4.1/');
 const gltfLoader = new THREE.GLTFLoader();
+gltfLoader.setDRACOLoader(dracoLoader);
 
 function loadCharacterModel(gender) {
   if (humanModel) {
@@ -200,7 +205,8 @@ function loadCharacterModel(gender) {
   actions = {};
   activeAction = null;
 
-  const baseFile = gender === 'girl' ? 'girl_idle.glb?v=960' : 'boy.glb?v=960';
+  const prefix = gender === 'girl' ? 'girl' : 'boy';
+  const baseFile = `${prefix}_idle.glb?v=980`;
 
   gltfLoader.load(baseFile, function (gltf) {
     humanModel = gltf.scene;
@@ -232,39 +238,29 @@ function loadCharacterModel(gender) {
     player.add(humanModel);
     mixer = new THREE.AnimationMixer(humanModel);
 
-    if (gender === 'girl') {
-      if (gltf.animations && gltf.animations.length > 0) {
-        actions.idle = mixer.clipAction(gltf.animations[0]);
-        actions.idle.play();
-        activeAction = actions.idle;
-      }
-
-      const animFiles = {
-        walk: 'girl_walk.glb?v=960',
-        run: 'girl_run.glb?v=960',
-        jump: 'girl_jump.glb?v=960',
-        crouch: 'girl_crouch.glb?v=960',
-        prone: 'girl_prone.glb?v=960'
-      };
-
-      Object.keys(animFiles).forEach((key) => {
-        gltfLoader.load(animFiles[key], (animGltf) => {
-          if (animGltf.animations && animGltf.animations.length > 0) {
-            actions[key] = mixer.clipAction(animGltf.animations[0]);
-          }
-        });
-      });
-    } else {
-      if (gltf.animations && gltf.animations.length > 0) {
-        const clip = gltf.animations[0];
-        actions.idle = mixer.clipAction(clip);
-        actions.walk = mixer.clipAction(clip);
-        actions.run = mixer.clipAction(clip);
-        actions.walk.play();
-        activeAction = actions.walk;
-        mixer.timeScale = 0;
-      }
+    // দাঁড়ানো (Idle) অ্যানিমেশন সেট করা
+    if (gltf.animations && gltf.animations.length > 0) {
+      actions.idle = mixer.clipAction(gltf.animations[0]);
+      actions.idle.play();
+      activeAction = actions.idle;
     }
+
+    // বাকি ৫টি অ্যানিমেশন (Walk, Run, Jump, Crouch, Prone) উভয় ক্যারেক্টারের জন্য লোড করা
+    const animFiles = {
+      walk: `${prefix}_walk.glb?v=980`,
+      run: `${prefix}_run.glb?v=980`,
+      jump: `${prefix}_jump.glb?v=980`,
+      crouch: `${prefix}_crouch.glb?v=980`,
+      prone: `${prefix}_prone.glb?v=980`
+    };
+
+    Object.keys(animFiles).forEach((key) => {
+      gltfLoader.load(animFiles[key], (animGltf) => {
+        if (animGltf.animations && animGltf.animations.length > 0) {
+          actions[key] = mixer.clipAction(animGltf.animations[0]);
+        }
+      });
+    });
   });
 }
 
@@ -281,7 +277,7 @@ function setGender(gender) {
   loadCharacterModel(gender);
   document.getElementById('btn-boy').classList.toggle('active', gender === 'boy');
   document.getElementById('btn-girl').classList.toggle('active', gender === 'girl');
-  showMsg(gender === 'boy' ? '👦 ছেলে ক্যারেক্টার!' : '👧 মেয়ে ক্যারেক্টার লোড হচ্ছে...');
+  showMsg(gender === 'boy' ? '👦 ছেলে ক্যারেক্টার!' : '👧 মেয়ে ক্যারেক্টার!');
 }
 
 loadCharacterModel('boy');
@@ -586,39 +582,22 @@ function animate() {
   const moveZ = isSprinting ? -1 : joyZ;
   const isMoving = (moveX !== 0 || moveZ !== 0);
 
-  if (humanModel) {
-    if (currentGender === 'girl') {
-      humanModel.position.y = 0;
-      humanModel.rotation.x = 0;
-      humanModel.scale.y = humanModel.scale.x;
-      if (mixer) mixer.timeScale = 1.0;
+    if (humanModel) {
+    humanModel.position.y = 0;
+    humanModel.rotation.x = 0;
+    humanModel.scale.y = humanModel.scale.x;
+    if (mixer) mixer.timeScale = 1.0;
 
-      if (!isGrounded) {
-        playAnim('jump');
-      } else if (stance === 'prone') {
-        playAnim('prone');
-      } else if (stance === 'crouch') {
-        playAnim('crouch');
-      } else if (isMoving) {
-        playAnim(isSprinting ? 'run' : 'walk');
-      } else {
-        playAnim('idle');
-      }
+    if (!isGrounded) {
+      playAnim('jump');
+    } else if (stance === 'prone') {
+      playAnim('prone');
+    } else if (stance === 'crouch') {
+      playAnim('crouch');
+    } else if (isMoving) {
+      playAnim(isSprinting ? 'run' : 'walk');
     } else {
-      // ছেলে ক্যারেক্টারের জন্য হাঁটা, দৌড়ানো, বসা ও শোয়া
-      humanModel.position.y = (stance === 'prone') ? 0.35 : 0;
-      humanModel.rotation.x = (stance === 'prone') ? Math.PI / 2 : (isSprinting ? 0.28 : 0);
-      humanModel.scale.y = (stance === 'crouch') ? humanModel.scale.x * 0.65 : humanModel.scale.x;
-
-      if (mixer) {
-        if (isMoving) {
-          mixer.timeScale = isSprinting ? 2.4 : 1.0;
-          playAnim('walk');
-        } else {
-          mixer.setTime(0);
-          mixer.timeScale = 0;
-        }
-      }
+      playAnim('idle');
     }
   }
 
