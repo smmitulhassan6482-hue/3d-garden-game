@@ -221,14 +221,19 @@ function loadCharacterModel(gender) {
     humanModel.position.set(0, -box.min.y * s, 0);
     humanModel.rotation.y = 0;
 
-    // চেহারা ও পোশাক উজ্জ্বল রাখা
+        const baseY = -box.min.y * s;
+    humanModel.userData.baseY = baseY;
+    humanModel.position.set(0, baseY, 0);
+    humanModel.rotation.y = 0;
+
+    // চেহারা ও পোশাকের আসল রঙ উজ্জ্বল রাখা
     humanModel.traverse((obj) => {
       if (obj.isMesh) {
         obj.castShadow = true;
         obj.receiveShadow = true;
         if (obj.material) {
-          obj.material.metalness = 0.05;
-          obj.material.roughness = 0.75;
+          obj.material.metalness = 0.0;
+          obj.material.roughness = 0.9;
           if (obj.material.map) obj.material.map.encoding = THREE.sRGBEncoding;
           obj.material.needsUpdate = true;
         }
@@ -584,24 +589,43 @@ function animate() {
   const moveZ = isSprinting ? -1 : joyZ;
   const isMoving = (moveX !== 0 || moveZ !== 0);
 
-    if (humanModel) {
-    humanModel.position.y = 0;
-    humanModel.rotation.x = 0;
-    humanModel.scale.y = humanModel.scale.x;
-    if (mixer) mixer.timeScale = 1.0;
+   if (humanModel) {
+    const baseY = humanModel.userData.baseY || 0;
 
-    if (!isGrounded) {
-      playAnim('jump');
-    } else if (stance === 'prone') {
-      playAnim('prone');
-    } else if (stance === 'crouch') {
-      playAnim('crouch');
-    } else if (isMoving) {
-      playAnim(isSprinting ? 'run' : 'walk');
+    if (currentGender === 'girl') {
+      humanModel.position.y = baseY;
+      humanModel.rotation.x = 0;
+      humanModel.rotation.z = 0;
+      if (mixer) mixer.timeScale = 1.0;
+
+      if (!isGrounded) playAnim('jump');
+      else if (stance === 'prone') playAnim('prone');
+      else if (stance === 'crouch') playAnim('crouch');
+      else if (isMoving) playAnim(isSprinting ? 'run' : 'walk');
+      else playAnim('idle');
     } else {
-      playAnim('idle');
+      // আপনার নিজের থ্রিডি মডেলের জন্য পা মাটির ওপরে রেখে নড়াচড়া
+      if (stance === 'prone') {
+        humanModel.rotation.x = Math.PI / 2;
+        humanModel.rotation.z = 0;
+        humanModel.position.y = 0.25;
+      } else if (stance === 'crouch') {
+        humanModel.rotation.x = 0.25;
+        humanModel.rotation.z = isMoving ? Math.sin(Date.now() * 0.01) * 0.06 : 0;
+        humanModel.position.y = baseY - 0.55;
+      } else if (isMoving) {
+        const freq = isSprinting ? 0.018 : 0.012;
+        const bob = Math.abs(Math.sin(Date.now() * freq)) * (isSprinting ? 0.14 : 0.07);
+        humanModel.position.y = baseY + bob;
+        humanModel.rotation.x = isSprinting ? 0.24 : 0.06;
+        humanModel.rotation.z = Math.sin(Date.now() * freq) * (isSprinting ? 0.08 : 0.05);
+      } else {
+        humanModel.position.y = baseY;
+        humanModel.rotation.x = 0;
+        humanModel.rotation.z = 0;
+      }
     }
-  }
+  }   
 
   if (isMoving) {
     const angle = Math.atan2(moveX, moveZ) + camYaw;
