@@ -282,8 +282,7 @@ function loadCharacterModel(gender) {
           0]);
             }
           });
-        });
-      }
+        }
     });
   }
 
