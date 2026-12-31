@@ -184,28 +184,28 @@ player.position.set(0, 0, -76);
 scene.add(player);
 
 let mixer = null;
-let idleAction = null, walkAction = null, runAction = null;
+let actions = {};
 let activeAction = null;
 let humanModel = null;
+let currentGender = 'boy';
 const clock = new THREE.Clock();
 const gltfLoader = new THREE.GLTFLoader();
 
-function loadCharacterModel(fileName) {
-  // আগের মডেল সরানো
+function loadCharacterModel(gender) {
   if (humanModel) {
     player.remove(humanModel);
     humanModel = null;
   }
   mixer = null;
-  idleAction = null;
-  walkAction = null;
-  runAction = null;
+  actions = {};
   activeAction = null;
 
-    gltfLoader.load(fileName + '?v=900', function (gltf) {
+  const baseFile = gender === 'girl' ? 'girl_idle.glb?v=960' : 'boy.glb?v=960';
+
+  gltfLoader.load(baseFile, function (gltf) {
     humanModel = gltf.scene;
 
-    // মডেলের আসল উচ্চতা মেপে ঠিক ২.২ ইউনিট (স্বাভাবিক মানুষের সমান) করা
+    // মডেলের উচ্চতা স্বাভাবিক মানুষের সমান (২.২ ইউনিট) করা
     humanModel.scale.set(1, 1, 1);
     humanModel.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(humanModel);
@@ -214,8 +214,8 @@ function loadCharacterModel(fileName) {
     humanModel.scale.set(s, s, s);
     humanModel.position.set(0, -box.min.y * s, 0);
     humanModel.rotation.y = 0;
-  
-        let bones = [];
+
+    // চেহারা ও পোশাক উজ্জ্বল রাখা
     humanModel.traverse((obj) => {
       if (obj.isMesh) {
         obj.castShadow = true;
@@ -223,64 +223,68 @@ function loadCharacterModel(fileName) {
         if (obj.material) {
           obj.material.metalness = 0.05;
           obj.material.roughness = 0.75;
-          if (obj.material.map) {
-            obj.material.map.encoding = THREE.sRGBEncoding;
-          }
+          if (obj.material.map) obj.material.map.encoding = THREE.sRGBEncoding;
           obj.material.needsUpdate = true;
         }
       }
-      if (obj.isBone) bones.push(obj);
     });
 
-    // লাফানো ও বসার অঙ্গভঙ্গির জন্য মডেলের হাড় (Bones) খুঁজে নেওয়া
-    humanModel.userData.bones = {
-      hips: bones.find(b => /hips|pelvis|root/i.test(b.name)),
-      spine: bones.find(b => /spine/i.test(b.name)),
-      lLeg: bones.find(b => /left.*(up|thigh)|thigh.*l/i.test(b.name)),
-      rLeg: bones.find(b => /right.*(up|thigh)|thigh.*r/i.test(b.name)),
-      lKnee: bones.find(b => /left.*(leg|calf|shin)|calf.*l/i.test(b.name)),
-      rKnee: bones.find(b => /right.*(leg|calf|shin)|calf.*r/i.test(b.name)),
-      lArm: bones.find(b => /left.*arm|arm.*l/i.test(b.name)),
-      rArm: bones.find(b => /right.*arm|arm.*r/i.test(b.name))
-    };
-    
     player.add(humanModel);
+    mixer = new THREE.AnimationMixer(humanModel);
 
-    // মডেলে অ্যানিমেশন থাকলে তা চালু করা
-       // যেকোনো নামের অ্যানিমেশন ক্লিপ থাকলে সরাসরি প্রথমটিই চালু করা
-    if (gltf.animations && gltf.animations.length > 0) {
-      mixer = new THREE.AnimationMixer(humanModel);
-      const clip = gltf.animations[0];
-      walkAction = mixer.clipAction(clip);
-      runAction = walkAction;
-      idleAction = walkAction;
+    if (gender === 'girl') {
+      if (gltf.animations && gltf.animations.length > 0) {
+        actions.idle = mixer.clipAction(gltf.animations[0]);
+        actions.idle.play();
+        activeAction = actions.idle;
+      }
 
-      walkAction.reset().play();
-      activeAction = walkAction;
-      mixer.timeScale = 0;
-      showMsg('✅ অ্যানিমেশন পাওয়া গেছে: ' + clip.name);
+      const animFiles = {
+        walk: 'girl_walk.glb?v=960',
+        run: 'girl_run.glb?v=960',
+        jump: 'girl_jump.glb?v=960',
+        crouch: 'girl_crouch.glb?v=960',
+        prone: 'girl_prone.glb?v=960'
+      };
+
+      Object.keys(animFiles).forEach((key) => {
+        gltfLoader.load(animFiles[key], (animGltf) => {
+          if (animGltf.animations && animGltf.animations.length > 0) {
+            actions[key] = mixer.clipAction(animGltf.animations[0]);
+          }
+        });
+      });
     } else {
-      showMsg('⚠️ এই ফাইলে অ্যানিমেশন নেই, অটো-ওয়াক চালু!');
-    }   
+      if (gltf.animations && gltf.animations.length > 0) {
+        const clip = gltf.animations[0];
+        actions.idle = mixer.clipAction(clip);
+        actions.walk = mixer.clipAction(clip);
+        actions.run = mixer.clipAction(clip);
+        actions.walk.play();
+        activeAction = actions.walk;
+        mixer.timeScale = 0;
+      }
+    }
   });
 }
 
-function switchAnimation(newAction) {
-  if (!newAction || activeAction === newAction) return;
-  if (activeAction) activeAction.fadeOut(0.2);
-  newAction.reset().fadeIn(0.2).play();
-  activeAction = newAction;
+function playAnim(name) {
+  const next = actions[name] || actions.walk || actions.idle;
+  if (!next || activeAction === next) return;
+  if (activeAction) activeAction.fadeOut(0.15);
+  next.reset().fadeIn(0.15).play();
+  activeAction = next;
 }
 
 function setGender(gender) {
-  loadCharacterModel(gender === 'girl' ? 'girl.glb' : 'boy.glb');
+  currentGender = gender;
+  loadCharacterModel(gender);
   document.getElementById('btn-boy').classList.toggle('active', gender === 'boy');
   document.getElementById('btn-girl').classList.toggle('active', gender === 'girl');
-  showMsg(gender === 'boy' ? '👦 ছেলে ক্যারেক্টার লোড হচ্ছে...' : '👧 মেয়ে ক্যারেক্টার লোড হচ্ছে...');
+  showMsg(gender === 'boy' ? '👦 ছেলে ক্যারেক্টার!' : '👧 মেয়ে ক্যারেক্টার লোড হচ্ছে...');
 }
 
-// শুরুতে ছেলে ক্যারেক্টার লোড করা
-loadCharacterModel('boy.glb');
+loadCharacterModel('boy');
 
 // ৮. গেম স্টেট ও ইনভেন্টরি
 let coins = 500;
