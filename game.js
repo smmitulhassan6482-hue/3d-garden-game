@@ -583,20 +583,29 @@ function animate() {
   const moveX = isSprinting ? 0 : joyX;
   const moveZ = isSprinting ? -1 : joyZ;
 
-    if (moveX !== 0 || moveZ !== 0) {
-    if (mixer) mixer.timeScale = isSprinting ? 1.6 : 1.0;
+     if (moveX !== 0 || moveZ !== 0) {
+    if (mixer) mixer.timeScale = isSprinting ? 2.4 : 1.0;
     const angle = Math.atan2(moveX, moveZ) + camYaw;
-    const speed = isSprinting ? 0.28 : (stance === 'stand' ? 0.16 : 0.08);
+    const speed = isSprinting ? 0.32 : (stance === 'stand' ? 0.16 : 0.08);
     player.position.x += Math.sin(angle) * speed;
     player.position.z += Math.cos(angle) * speed;
     player.rotation.y = angle;
-    switchAnimation(isSprinting ? runAction : walkAction);
-    } else {
-    if (mixer) {
-      mixer.setTime(0); // থামলে দুই পা সোজা করে দাঁড়াবে
-      mixer.timeScale = 1.0;
+
+    // দৌড়ানোর সময় মানুষের মতো শরীর একটু সামনের দিকে ঝুঁকে থাকবে
+    if (humanModel && stance === 'stand') {
+      humanModel.rotation.x = isSprinting ? 0.28 : 0;
     }
-  }
+
+    switchAnimation(isSprinting ? runAction : walkAction);
+  } else {
+    if (humanModel && stance === 'stand') {
+      humanModel.rotation.x = 0; // থামলে শরীর সোজা হয়ে দাঁড়াবে
+    }
+    if (mixer) {
+      mixer.setTime(0);
+      mixer.timeScale = 0;
+    }
+  } 
 
   // পুরো মাঠের চারপাশে অদৃশ্য বেড়া (Invisible Boundary)
   player.position.x = Math.max(-40, Math.min(40, player.position.x));
