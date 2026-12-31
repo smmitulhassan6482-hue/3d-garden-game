@@ -215,7 +215,8 @@ function loadCharacterModel(fileName) {
     humanModel.position.set(0, -box.min.y * s, 0);
     humanModel.rotation.y = 0;
   
-        humanModel.traverse((obj) => {
+        let bones = [];
+    humanModel.traverse((obj) => {
       if (obj.isMesh) {
         obj.castShadow = true;
         obj.receiveShadow = true;
@@ -228,8 +229,21 @@ function loadCharacterModel(fileName) {
           obj.material.needsUpdate = true;
         }
       }
+      if (obj.isBone) bones.push(obj);
     });
 
+    // লাফানো ও বসার অঙ্গভঙ্গির জন্য মডেলের হাড় (Bones) খুঁজে নেওয়া
+    humanModel.userData.bones = {
+      hips: bones.find(b => /hips|pelvis|root/i.test(b.name)),
+      spine: bones.find(b => /spine/i.test(b.name)),
+      lLeg: bones.find(b => /left.*(up|thigh)|thigh.*l/i.test(b.name)),
+      rLeg: bones.find(b => /right.*(up|thigh)|thigh.*r/i.test(b.name)),
+      lKnee: bones.find(b => /left.*(leg|calf|shin)|calf.*l/i.test(b.name)),
+      rKnee: bones.find(b => /right.*(leg|calf|shin)|calf.*r/i.test(b.name)),
+      lArm: bones.find(b => /left.*arm|arm.*l/i.test(b.name)),
+      rArm: bones.find(b => /right.*arm|arm.*r/i.test(b.name))
+    };
+    
     player.add(humanModel);
 
     // মডেলে অ্যানিমেশন থাকলে তা চালু করা
@@ -565,17 +579,46 @@ function animate() {
   if (mixer) mixer.update(delta);
 
   // বসা ও শোয়ার ভঙ্গি (আসল মডেলের জন্য)
+    // লাফানো, বসা ও শোয়ার বাস্তব মানুষের অঙ্গভঙ্গি (ভিডিওর মতো)
   if (humanModel) {
-        if (stance === 'crouch') {
-      humanModel.scale.y = humanModel.scale.x * 0.65;
-      humanModel.position.y = 0;
-      humanModel.rotation.x = 0;
-    } else if (stance === 'prone') {
+    const b = humanModel.userData.bones || {};
+
+    // ১. শূন্যে লাফালে (Jump Pose: হাত উপরে ওঠা ও পা হালকা ভাঁজ হওয়া)
+    if (!isGrounded) {
+      if (mixer) mixer.timeScale = 0;
+      humanModel.rotation.x = 0.15;
+      if (b.lArm) b.lArm.rotation.z = -1.1; // বাম হাত উপরে ছড়ানো
+      if (b.rArm) b.rArm.rotation.z = 1.1;  // ডান হাত উপরে ছড়ানো
+      if (b.lLeg) b.lLeg.rotation.x = -0.6; // পা সামনের দিকে ভাঁজ
+      if (b.rLeg) b.rLeg.rotation.x = 0.4;
+      if (b.lKnee) b.lKnee.rotation.x = 0.9;
+    } 
+    // ২. বসলে (Crouch Pose: নিচে ঝুঁকে হাঁটু ভাঁজ করে বসা, চ্যাপ্টা না হয়ে)
+    else if (stance === 'crouch') {
+      humanModel.position.y = -0.55; // শরীর নিচে নামবে
+      humanModel.rotation.x = 0.25;  // কোমর সামনের দিকে ঝুঁকবে
+      if (b.lLeg) b.lLeg.rotation.x = -1.1;
+      if (b.rLeg) b.rLeg.rotation.x = -1.1;
+      if (b.lKnee) b.lKnee.rotation.x = 1.8;
+      if (b.rKnee) b.rKnee.rotation.x = 1.8;
+      if (b.lArm) b.lArm.rotation.z = 0;
+      if (b.rArm) b.rArm.rotation.z = 0;
+    } 
+    // ৩. শুয়ে পড়লে (Prone Pose)
+    else if (stance === 'prone') {
       humanModel.rotation.x = Math.PI / 2;
       humanModel.position.y = 0.35;
-    } else {
-      humanModel.scale.y = humanModel.scale.x;
-      humanModel.rotation.x = 0;
+    } 
+    // ৪. স্বাভাবিক দাঁড়ানো বা হাঁটা
+    else {
+      humanModel.position.y = 0;
+      humanModel.rotation.x = isSprinting ? 0.28 : 0;
+      if (b.lArm) b.lArm.rotation.z = 0;
+      if (b.rArm) b.rArm.rotation.z = 0;
+      if (b.lLeg) b.lLeg.rotation.x = 0;
+      if (b.rLeg) b.rLeg.rotation.x = 0;
+      if (b.lKnee) b.lKnee.rotation.x = 0;
+      if (b.rKnee) b.rKnee.rotation.x = 0;
     }
   }
 
