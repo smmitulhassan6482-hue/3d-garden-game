@@ -261,6 +261,8 @@ function loadCharacterModel(gender) {
         }
       });
     });
+    }, undefined, function (error) {
+    showMsg('❌ এরর: ' + (error.message || baseFile + ' লোড হয়নি!'));
   });
 }
 
