@@ -247,11 +247,11 @@ function loadCharacterModel(gender) {
 
     // বাকি ৫টি অ্যানিমেশন (Walk, Run, Jump, Crouch, Prone) উভয় ক্যারেক্টারের জন্য লোড করা
     const animFiles = {
-      walk: `${prefix}_walk.glb?v=980`,
-      run: `${prefix}_run.glb?v=980`,
-      jump: `${prefix}_jump.glb?v=980`,
-      crouch: `${prefix}_crouch.glb?v=980`,
-      prone: `${prefix}_prone.glb?v=980`
+      walk: `${prefix}_walk.glb?v=1010`,
+      run: `${prefix}_run.glb?v=1010`,
+      jump: `${prefix}_jump.glb?v=1010`,
+      crouch: `${prefix}_crouch.glb?v=1010`,
+      prone: `${prefix}_prone.glb?v=1010`
     };
 
     Object.keys(animFiles).forEach((key) => {
