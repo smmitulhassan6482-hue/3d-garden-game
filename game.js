@@ -222,7 +222,7 @@ function loadCharacterModel(gender) {
       humanModel.position.set(0, -box.min.y * s, 0);
     } else {
       // Mixamo মডেলের স্বাভাবিক মানুষের মাপ (সেন্টিমিটার থেকে মিটারে)
-      humanModel.scale.set(0.013, 0.013, 0.013);
+      humanModel.scale.set(1.35, 1.35, 1.35);
       humanModel.position.set(0, 0, 0);
     }
     humanModel.rotation.y = 0;
