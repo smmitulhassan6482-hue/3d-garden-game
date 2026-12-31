@@ -192,7 +192,7 @@ const clock = new THREE.Clock();
 
 // Draco কমপ্রেস করা .glb ফাইল লোড করার সেটআপ
 const dracoLoader = new THREE.DRACOLoader();
-dracoLoader.setDecoderPath('https://gstatic.com' + '/draco/versioned/decoders/1.4.1/');
+dracoLoader.setDecoderPath('./');
 const gltfLoader = new THREE.GLTFLoader();
 gltfLoader.setDRACOLoader(dracoLoader);
 
@@ -206,7 +206,7 @@ function loadCharacterModel(gender) {
   activeAction = null;
 
   const prefix = gender === 'girl' ? 'girl' : 'boy';
-  const baseFile = `${prefix}_idle.glb?v=1010`;
+  const baseFile = `${prefix}_idle.glb?v=1050`;
 
   gltfLoader.load(baseFile, function (gltf) {
     humanModel = gltf.scene;
@@ -247,11 +247,11 @@ function loadCharacterModel(gender) {
 
     // বাকি ৫টি অ্যানিমেশন (Walk, Run, Jump, Crouch, Prone) উভয় ক্যারেক্টারের জন্য লোড করা
     const animFiles = {
-      walk: `${prefix}_walk.glb?v=1010`,
-      run: `${prefix}_run.glb?v=1010`,
-      jump: `${prefix}_jump.glb?v=1010`,
-      crouch: `${prefix}_crouch.glb?v=1010`,
-      prone: `${prefix}_prone.glb?v=1010`
+      walk: `${prefix}_walk.glb?v=1050`,
+      run: `${prefix}_run.glb?v=1050`,
+      jump: `${prefix}_jump.glb?v=1050`,
+      crouch: `${prefix}_crouch.glb?v=1050`,
+      prone: `${prefix}_prone.glb?v=1050`
     };
 
     Object.keys(animFiles).forEach((key) => {
