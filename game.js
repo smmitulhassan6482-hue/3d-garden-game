@@ -579,80 +579,56 @@ function animate() {
     if (c.position.x > 100) c.position.x = -100;
   });
    
-    const delta = clock.getDelta();
+      const delta = clock.getDelta();
   if (mixer) mixer.update(delta);
 
-  // বসা ও শোয়ার ভঙ্গি (আসল মডেলের জন্য)
-    // লাফানো, বসা ও শোয়ার বাস্তব মানুষের অঙ্গভঙ্গি (ভিডিওর মতো)
-  if (humanModel) {
-    const b = humanModel.userData.bones || {};
+  const moveX = isSprinting ? 0 : joyX;
+  const moveZ = isSprinting ? -1 : joyZ;
+  const isMoving = (moveX !== 0 || moveZ !== 0);
 
-    // ১. শূন্যে লাফালে (Jump Pose: হাত উপরে ওঠা ও পা হালকা ভাঁজ হওয়া)
-    if (!isGrounded) {
-      if (mixer) mixer.timeScale = 0;
-      humanModel.rotation.x = 0.15;
-      if (b.lArm) b.lArm.rotation.z = -1.1; // বাম হাত উপরে ছড়ানো
-      if (b.rArm) b.rArm.rotation.z = 1.1;  // ডান হাত উপরে ছড়ানো
-      if (b.lLeg) b.lLeg.rotation.x = -0.6; // পা সামনের দিকে ভাঁজ
-      if (b.rLeg) b.rLeg.rotation.x = 0.4;
-      if (b.lKnee) b.lKnee.rotation.x = 0.9;
-    } 
-    // ২. বসলে (Crouch Pose: নিচে ঝুঁকে হাঁটু ভাঁজ করে বসা, চ্যাপ্টা না হয়ে)
-    else if (stance === 'crouch') {
-      humanModel.position.y = -0.55; // শরীর নিচে নামবে
-      humanModel.rotation.x = 0.25;  // কোমর সামনের দিকে ঝুঁকবে
-      if (b.lLeg) b.lLeg.rotation.x = -1.1;
-      if (b.rLeg) b.rLeg.rotation.x = -1.1;
-      if (b.lKnee) b.lKnee.rotation.x = 1.8;
-      if (b.rKnee) b.rKnee.rotation.x = 1.8;
-      if (b.lArm) b.lArm.rotation.z = 0;
-      if (b.rArm) b.rArm.rotation.z = 0;
-    } 
-    // ৩. শুয়ে পড়লে (Prone Pose)
-    else if (stance === 'prone') {
-      humanModel.rotation.x = Math.PI / 2;
-      humanModel.position.y = 0.35;
-    } 
-    // ৪. স্বাভাবিক দাঁড়ানো বা হাঁটা
-    else {
+  if (humanModel) {
+    if (currentGender === 'girl') {
       humanModel.position.y = 0;
-      humanModel.rotation.x = isSprinting ? 0.28 : 0;
-      if (b.lArm) b.lArm.rotation.z = 0;
-      if (b.rArm) b.rArm.rotation.z = 0;
-      if (b.lLeg) b.lLeg.rotation.x = 0;
-      if (b.rLeg) b.rLeg.rotation.x = 0;
-      if (b.lKnee) b.lKnee.rotation.x = 0;
-      if (b.rKnee) b.rKnee.rotation.x = 0;
+      humanModel.rotation.x = 0;
+      humanModel.scale.y = humanModel.scale.x;
+      if (mixer) mixer.timeScale = 1.0;
+
+      if (!isGrounded) {
+        playAnim('jump');
+      } else if (stance === 'prone') {
+        playAnim('prone');
+      } else if (stance === 'crouch') {
+        playAnim('crouch');
+      } else if (isMoving) {
+        playAnim(isSprinting ? 'run' : 'walk');
+      } else {
+        playAnim('idle');
+      }
+    } else {
+      // ছেলে ক্যারেক্টারের জন্য হাঁটা, দৌড়ানো, বসা ও শোয়া
+      humanModel.position.y = (stance === 'prone') ? 0.35 : 0;
+      humanModel.rotation.x = (stance === 'prone') ? Math.PI / 2 : (isSprinting ? 0.28 : 0);
+      humanModel.scale.y = (stance === 'crouch') ? humanModel.scale.x * 0.65 : humanModel.scale.x;
+
+      if (mixer) {
+        if (isMoving) {
+          mixer.timeScale = isSprinting ? 2.4 : 1.0;
+          playAnim('walk');
+        } else {
+          mixer.setTime(0);
+          mixer.timeScale = 0;
+        }
+      }
     }
   }
 
-  // ক্যামেরার দিক অনুযায়ী ক্যারেক্টার নড়াচড়া ও অটো-দৌড়ানো
-  const moveX = isSprinting ? 0 : joyX;
-  const moveZ = isSprinting ? -1 : joyZ;
-
-     if (moveX !== 0 || moveZ !== 0) {
-    if (mixer) mixer.timeScale = isSprinting ? 2.4 : 1.0;
+  if (isMoving) {
     const angle = Math.atan2(moveX, moveZ) + camYaw;
     const speed = isSprinting ? 0.32 : (stance === 'stand' ? 0.16 : 0.08);
     player.position.x += Math.sin(angle) * speed;
     player.position.z += Math.cos(angle) * speed;
     player.rotation.y = angle;
-
-    // দৌড়ানোর সময় মানুষের মতো শরীর একটু সামনের দিকে ঝুঁকে থাকবে
-    if (humanModel && stance === 'stand') {
-      humanModel.rotation.x = isSprinting ? 0.28 : 0;
-    }
-
-    switchAnimation(isSprinting ? runAction : walkAction);
-  } else {
-    if (humanModel && stance === 'stand') {
-      humanModel.rotation.x = 0; // থামলে শরীর সোজা হয়ে দাঁড়াবে
-    }
-    if (mixer) {
-      mixer.setTime(0);
-      mixer.timeScale = 0;
-    }
-  } 
+  }
 
   // পুরো মাঠের চারপাশে অদৃশ্য বেড়া (Invisible Boundary)
   player.position.x = Math.max(-40, Math.min(40, player.position.x));
