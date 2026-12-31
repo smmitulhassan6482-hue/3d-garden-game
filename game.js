@@ -281,10 +281,11 @@ function loadCharacterModel(gender) {
             actions[key] = mixer.clipAction(animGltf.animations[0]);
           0]);
             }
-          });
-        }
-    });
-  }
+        });
+      });
+    }
+  });
+}
 
 function playAnim(name) {
   const next = actions[name] || actions.walk || actions.idle;
