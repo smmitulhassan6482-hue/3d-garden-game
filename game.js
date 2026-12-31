@@ -279,7 +279,6 @@ function loadCharacterModel(gender) {
         gltfLoader.load(animFiles[key], (animGltf) => {
           if (animGltf.animations && animGltf.animations.length > 0) {
             actions[key] = mixer.clipAction(animGltf.animations[0]);
-          0]);
             }
         });
       });
