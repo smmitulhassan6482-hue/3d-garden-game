@@ -7,18 +7,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch Real Human Boy and Girl GLB
+      - name: Fetch DRACOLoader
         run: |
-          M1="https://raw.githubusercontent"
-          M2=".com/KhronosGroup/glTF-Sample-Assets/main/Models/CesiumMan/glTF-Binary/CesiumMan.glb"
-          curl -L "${M1}${M2}" -o boy.glb
-          G1="https://raw.githubusercontent"
-          G2=".com/mrdoob/three.js/r128/examples/models/gltf/Michelle.glb"
-          curl -L "${G1}${G2}" -o girl.glb
+          U1="https://cdn.jsdelivr"
+          U2=".net/npm/three@0.128.0/examples/js/loaders/DRACOLoader.js"
+          curl -L "${U1}${U2}" -o DRACOLoader.js
       - name: Save to Repo
         run: |
           git config user.name "GitHub Action"
           git config user.email "action@github.com"
-          git add boy.glb girl.glb
-          git commit -m "Replace robot with real human models"
+          git add DRACOLoader.js
+          git commit -m "Add DRACOLoader.js"
           git push
