@@ -206,7 +206,7 @@ function loadCharacterModel(gender) {
   activeAction = null;
 
   const prefix = gender === 'girl' ? 'girl' : 'boy';
-  const baseFile = `${prefix}_idle.glb?v=2300`;
+  const baseFile = `${prefix}_idle.glb?v=2400`;
 
   gltfLoader.load(baseFile, function (gltf) {
     humanModel = gltf.scene;
@@ -614,37 +614,43 @@ function animate() {
    
       const delta = clock.getDelta();
   if (mixer) mixer.update(delta);
-   if (humanModel && currentGender === 'boy' && humanModel.userData.bones) {
+     if (humanModel && currentGender === 'boy' && humanModel.userData.bones) {
     const b = humanModel.userData.bones;
     const t = Date.now() * 0.01;
     const isMovingNow = (joyX !== 0 || joyZ !== 0 || isSprinting);
 
     if (!isGrounded) {
-      if (b.lThigh) b.lThigh.rotation.x = -0.85;
-      if (b.rThigh) b.rThigh.rotation.x = 0.45;
-      if (b.lCalf) b.lCalf.rotation.x = 1.25;
-      if (b.rCalf) b.rCalf.rotation.x = 0.85;
-      if (b.lArm) b.lArm.rotation.z = 0.75;
-      if (b.rArm) b.rArm.rotation.z = -0.75;
+      // বসার মতোই সামনে পা ভাঁজ করে ও হাত হালকা তুলে লাফানো
+      if (b.lThigh) b.lThigh.rotation.x = -0.75;
+      if (b.rThigh) b.rThigh.rotation.x = -0.35;
+      if (b.lCalf) b.lCalf.rotation.x = 1.15;
+      if (b.rCalf) b.rCalf.rotation.x = 0.65;
+      if (b.spine) b.spine.rotation.x = 0.15;
+      if (b.lArm) b.lArm.rotation.x = -0.55;
+      if (b.rArm) b.rArm.rotation.x = -0.55;
     } else if (stance === 'prone') {
-      const crawl = isMovingNow ? Math.sin(t) * 0.35 : 0;
-      if (b.head) b.head.rotation.x = -0.65;
+      // উপুড় হয়ে শুয়ে থাকা ও হামাগুড়ি দেওয়া
+      const crawl = isMovingNow ? Math.sin(t) * 0.25 : 0;
+      if (b.head) b.head.rotation.x = -0.7;
       if (b.spine) b.spine.rotation.x = -0.25;
-      if (b.lArm) { b.lArm.rotation.x = -1.1 + crawl; b.lArm.rotation.z = 0.4; }
-      if (b.rArm) { b.rArm.rotation.x = -1.1 - crawl; b.rArm.rotation.z = -0.4; }
-      if (b.lForeArm) b.lForeArm.rotation.x = -1.2;
-      if (b.rForeArm) b.rForeArm.rotation.x = -1.2;
-      if (b.lThigh) b.lThigh.rotation.x = -crawl * 0.5;
-      if (b.rThigh) b.rThigh.rotation.x = crawl * 0.5;
+      if (b.lArm) { b.lArm.rotation.x = -1.2 + crawl; b.lArm.rotation.z = 0.25; }
+      if (b.rArm) { b.rArm.rotation.x = -1.2 - crawl; b.rArm.rotation.z = -0.25; }
+      if (b.lForeArm) b.lForeArm.rotation.x = -1.1;
+      if (b.rForeArm) b.rForeArm.rotation.x = -1.1;
+      if (b.lThigh) { b.lThigh.rotation.x = 0; b.lThigh.rotation.z = 0; }
+      if (b.rThigh) { b.rThigh.rotation.x = 0; b.rThigh.rotation.z = 0; }
+      if (b.lCalf) b.lCalf.rotation.x = 0;
+      if (b.rCalf) b.rCalf.rotation.x = 0;
     } else if (stance === 'crouch') {
-      const step = isMovingNow ? Math.sin(t) * 0.25 : 0;
-      if (b.lThigh) b.lThigh.rotation.x = -1.25 + step;
-      if (b.rThigh) b.rThigh.rotation.x = -1.25 - step;
-      if (b.lCalf) b.lCalf.rotation.x = 1.85;
-      if (b.rCalf) b.rCalf.rotation.x = 1.85;
-      if (b.spine) b.spine.rotation.x = 0.38;
-      if (b.lArm) b.lArm.rotation.x = -0.45;
-      if (b.rArm) b.rArm.rotation.x = -0.45;
+      // নিখুঁত বসা (এটি ইতিমধ্যেই ১০০% ঠিক হয়েছে)
+      const step = isMovingNow ? Math.sin(t) * 0.2 : 0;
+      if (b.lThigh) b.lThigh.rotation.x = -1.15 + step;
+      if (b.rThigh) b.rThigh.rotation.x = -1.15 - step;
+      if (b.lCalf) b.lCalf.rotation.x = 1.55;
+      if (b.rCalf) b.rCalf.rotation.x = 1.55;
+      if (b.spine) b.spine.rotation.x = 0.35;
+      if (b.lArm) { b.lArm.rotation.x = -0.5; b.lArm.rotation.z = 0.15; }
+      if (b.rArm) { b.rArm.rotation.x = -0.5; b.rArm.rotation.z = -0.15; }
     }
   }
 
@@ -661,10 +667,20 @@ function animate() {
       humanModel.rotation.x = 0;
       humanModel.rotation.z = 0;
           } else {
-      humanModel.position.y = (stance === 'prone') ? 0.25 : (stance === 'crouch' ? baseY - 0.5 : baseY);
-      humanModel.rotation.x = (stance === 'prone') ? Math.PI / 2 : (stance === 'crouch' ? 0.25 : 0);
+      const s = humanModel.scale.x;
+      humanModel.scale.y = s;
+      if (stance === 'prone') {
+        humanModel.position.y = 0.22;
+        humanModel.rotation.x = -Math.PI / 2;
+      } else if (stance === 'crouch') {
+        humanModel.position.y = baseY - 0.58;
+        humanModel.rotation.x = 0.15;
+      } else {
+        humanModel.position.y = baseY;
+        humanModel.rotation.x = 0;
+      }
       humanModel.rotation.z = 0;
-      if (mixer) mixer.timeScale = 1.0;
+      if (mixer) mixer.timeScale = (stance === 'crouch' || stance === 'prone') && isMoving ? 0.65 : 1.0;
     }
 
     if (!isGrounded) {
