@@ -265,8 +265,7 @@ function loadCharacterModel(gender) {
         actions.run = mixer.clipAction(runClip);
         actions.jump = actions.run;
       }
-    }
-  
+    
     } else {
       if (gltf.animations && gltf.animations.length > 0) {
         actions.idle = mixer.clipAction(gltf.animations[0]);
