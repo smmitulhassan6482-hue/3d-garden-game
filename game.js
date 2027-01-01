@@ -620,11 +620,11 @@ function animate() {
     const isMovingNow = (joyX !== 0 || joyZ !== 0 || isSprinting);
 
     if (!isGrounded) {
-      // এক পা সামনে ও এক পা পেছনে রেখে স্বাভাবিক লাফানো
-      if (b.lThigh) b.lThigh.rotation.x = -0.85;
-      if (b.rThigh) b.rThigh.rotation.x = 0.45;
-      if (b.lCalf) b.lCalf.rotation.x = 0.9;
-      if (b.rCalf) b.rCalf.rotation.x = 0.7;
+      // দুই পা পেছনের দিকে ভাঁজ হয়ে স্বাভাবিক লাফানো
+      if (b.lThigh) b.lThigh.rotation.x = 0.45;
+      if (b.rThigh) b.rThigh.rotation.x = 0.85;
+      if (b.lCalf) b.lCalf.rotation.x = -0.95;
+      if (b.rCalf) b.rCalf.rotation.x = -1.35;
       if (b.spine) b.spine.rotation.x = 0.15;
       if (b.lArm) b.lArm.rotation.x = -0.55;
       if (b.rArm) b.rArm.rotation.x = -0.55;
@@ -642,12 +642,12 @@ function animate() {
       if (b.lCalf) b.lCalf.rotation.x = 0;
       if (b.rCalf) b.rCalf.rotation.x = 0;
     } else if (stance === 'crouch') {
-      // দুই হাঁটু সামনের দিকে ভাঁজ করে স্বাভাবিক বসা
+      // হাঁটু সামনের দিকে ও জুতা নিচে মাটির ওপর রেখে স্বাভাবিক বসা
       const step = isMovingNow ? Math.sin(t) * 0.2 : 0;
-      if (b.lThigh) b.lThigh.rotation.x = -1.25 + step;
-      if (b.rThigh) b.rThigh.rotation.x = -1.25 - step;
-      if (b.lCalf) b.lCalf.rotation.x = 1.25;
-      if (b.rCalf) b.rCalf.rotation.x = 1.25;
+      if (b.lThigh) b.lThigh.rotation.x = -1.15 + step;
+      if (b.rThigh) b.rThigh.rotation.x = -1.15 - step;
+      if (b.lCalf) b.lCalf.rotation.x = -1.45;
+      if (b.rCalf) b.rCalf.rotation.x = -1.45;
       if (b.spine) b.spine.rotation.x = 0.35;
       if (b.lArm) { b.lArm.rotation.x = -0.45; b.lArm.rotation.z = 0.15; }
       if (b.rArm) { b.rArm.rotation.x = -0.45; b.rArm.rotation.z = -0.15; }
@@ -666,12 +666,12 @@ function animate() {
       humanModel.position.y = baseY;
       humanModel.rotation.x = 0;
       humanModel.rotation.z = 0;
-          } else {
+        } else {
       const s = humanModel.scale.x;
       humanModel.scale.y = s;
       if (stance === 'prone') {
-        humanModel.position.y = 0.65; // পা ও শরীর মাটির ওপরে থাকবে
-        humanModel.rotation.x = -Math.PI / 2;
+        humanModel.position.y = 0.35;
+        humanModel.rotation.x = Math.PI / 2; // উপুড় হয়ে মাটির দিকে মুখ করে শোবে
       } else if (stance === 'crouch') {
         humanModel.position.y = baseY - 0.52;
         humanModel.rotation.x = 0.15;
