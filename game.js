@@ -206,7 +206,7 @@ function loadCharacterModel(gender) {
   activeAction = null;
 
   const prefix = gender === 'girl' ? 'girl' : 'boy';
-  const baseFile = `${prefix}_idle.glb?v=3200`;
+  const baseFile = `${prefix}_idle.glb?v=3300`;
 
   gltfLoader.load(baseFile, function (gltf) {
     humanModel = gltf.scene;
@@ -632,8 +632,10 @@ function animate() {
    
       const delta = clock.getDelta();
   if (mixer) mixer.update(delta);
+     
      if (humanModel) {
     const baseY = humanModel.userData.baseY || 0;
+    const moving = (joyX !== 0 || joyZ !== 0 || isSprinting);
     humanModel.position.y = baseY;
     humanModel.rotation.x = 0;
     humanModel.rotation.z = 0;
@@ -645,16 +647,15 @@ function animate() {
     } else if (!isGrounded) {
       playAnim('jump');
     } else if (stance === 'prone') {
-      playAnim(isMoving && actions.proneWalk ? 'proneWalk' : 'prone');
+      playAnim(moving && actions.proneWalk ? 'proneWalk' : 'prone');
     } else if (stance === 'crouch') {
-      playAnim(isMoving && actions.crouchWalk ? 'crouchWalk' : 'crouch');
-    } else if (isMoving) {
+      playAnim(moving && actions.crouchWalk ? 'crouchWalk' : 'crouch');
+    } else if (moving) {
       playAnim(isSprinting ? 'run' : 'walk');
     } else {
       playAnim('idle');
     }
   }
-   
 
   const moveX = isSprinting ? 0 : joyX;
   const moveZ = isSprinting ? -1 : joyZ;
