@@ -79,10 +79,17 @@
       <button id="btn-store" class="circle-btn store-btn" onclick="toggleShop()">🏪</button>
     </div>
   </div>
-
-       <script src="three.min.js?v=400"></script>
+  <script src="three.min.js?v=400"></script>
   <script src="GLTFLoader.js?v=400"></script>
   <script src="DRACOLoader.js?v=400"></script>
-  <script src="game.js?v=1700"></script>
+  <script>
+    window.onerror = function(msg, url, line) {
+      var el = document.getElementById('toast-msg');
+      if (el) el.innerText = '❌ Line ' + line + ': ' + msg;
+    };
+  </script>
+  <script src="game.js?v=1800"></script>
 </body>
 </html>
+
+       
