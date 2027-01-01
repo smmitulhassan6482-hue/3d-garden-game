@@ -244,13 +244,17 @@ function loadCharacterModel(gender) {
     mixer = new THREE.AnimationMixer(humanModel);
 
     // দাঁড়ানো (Idle) অ্যানিমেশন সেট করা
-        if (gender === 'boy') {
+          if (gender === 'boy') {
       const anims = gltf.animations || [];
-      const findClip = (word) => anims.find(a => a.name.toLowerCase().includes(word));
+      // ফাইলের ভেতরের সব অ্যানিমেশনের নাম স্ক্রিনে দেখানো
+      showMsg('🎬 ক্লিপস: ' + anims.map((a, i) => i + ':' + a.name).join(' | '));
 
-            const idleClip = findClip('idle') || anims[1] || anims[2] || anims[0];
-      const walkClip = findClip('walk') || anims[0];
-      const runClip = findClip('run') || anims[2] || anims[0];
+      // সাধারণত Meshy-তে সিলেক্ট করা অর্ডারে ক্লিপগুলো থাকে (0=Idle, 1=Run, 2=Walk অথবা 0=Walk, 1=Idle, 2=Run)
+      const byName = (keys) => anims.find(a => keys.some(k => a.name.toLowerCase().includes(k)));
+      const idleClip = byName(['idle', 'stand', 'breath']) || anims[0];
+      const walkClip = byName(['walk']) || anims[2] || anims[1] || anims[0];
+      const runClip = byName(['run', 'sprint', 'jog']) || anims[1] || anims[2] || walkClip;
+
       if (idleClip) {
         actions.idle = mixer.clipAction(idleClip);
         actions.idle.play();
@@ -259,8 +263,10 @@ function loadCharacterModel(gender) {
       if (walkClip) actions.walk = mixer.clipAction(walkClip);
       if (runClip) {
         actions.run = mixer.clipAction(runClip);
-        actions.jump = actions.run; // লাফালে হাত-পা ছড়িয়ে দৌড়ানোর অ্যানিমেশন চলবে
+        actions.jump = actions.run;
       }
+    }
+  
     } else {
       if (gltf.animations && gltf.animations.length > 0) {
         actions.idle = mixer.clipAction(gltf.animations[0]);
@@ -613,17 +619,9 @@ function animate() {
       humanModel.rotation.z = 0;
           } else {
       humanModel.position.y = (stance === 'prone') ? 0.25 : (stance === 'crouch' ? baseY - 0.5 : baseY);
-      humanModel.rotation.x = (stance === 'prone') ? Math.PI / 2 : (stance === 'crouch' ? 0.25 : (isSprinting ? 0.22 : 0));
+      humanModel.rotation.x = (stance === 'prone') ? Math.PI / 2 : (stance === 'crouch' ? 0.25 : 0);
       humanModel.rotation.z = 0;
-
-      if (mixer) {
-        if (isMoving || !isGrounded) {
-          mixer.timeScale = isSprinting ? 2.0 : 1.0;
-        } else {
-          mixer.setTime(0);
-          mixer.timeScale = 0;
-        }
-      }
+      if (mixer) mixer.timeScale = 1.0;
     }
 
     if (!isGrounded) {
