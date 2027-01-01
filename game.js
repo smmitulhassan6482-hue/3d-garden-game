@@ -206,7 +206,7 @@ function loadCharacterModel(gender) {
   activeAction = null;
 
   const prefix = gender === 'girl' ? 'girl' : 'boy';
-  const baseFile = `${prefix}_idle.glb?v=2000`;
+  const baseFile = `${prefix}_idle.glb?v=2200`;
 
   gltfLoader.load(baseFile, function (gltf) {
     humanModel = gltf.scene;
@@ -237,6 +237,15 @@ function loadCharacterModel(gender) {
           if (obj.material.map) obj.material.map.encoding = THREE.sRGBEncoding;
           obj.material.needsUpdate = true;
         }
+      }
+    });
+         humanModel.userData.bones = {};
+    humanModel.traverse((obj) => {
+      if (obj.isBone) {
+        const n = obj.name.toLowerCase();
+        if (n.includes('upleg') || n.includes('thigh')) humanModel.userData.bones[n.includes('l') ? 'lThigh' : 'rThigh'] = obj;
+        if ((n.includes('leg') && !n.includes('up')) || n.includes('calf') || n.includes('shin')) humanModel.userData.bones[n.includes('l') ? 'lCalf' : 'rCalf'] = obj;
+        if (n.includes('spine')) humanModel.userData.bones.spine = obj;
       }
     });
 
@@ -601,6 +610,21 @@ function animate() {
    
       const delta = clock.getDelta();
   if (mixer) mixer.update(delta);
+  if (humanModel && currentGender === 'boy' && humanModel.userData.bones) {
+    const b = humanModel.userData.bones;
+    if (!isGrounded) {
+      if (b.lThigh) b.lThigh.rotation.x = -0.7;
+      if (b.rThigh) b.rThigh.rotation.x = -0.5;
+      if (b.lCalf) b.lCalf.rotation.x = 1.1;
+      if (b.rCalf) b.rCalf.rotation.x = 0.9;
+    } else if (stance === 'crouch') {
+      if (b.lThigh) b.lThigh.rotation.x = -1.1;
+      if (b.rThigh) b.rThigh.rotation.x = -1.1;
+      if (b.lCalf) b.lCalf.rotation.x = 1.6;
+      if (b.rCalf) b.rCalf.rotation.x = 1.6;
+      if (b.spine) b.spine.rotation.x = 0.35;
+    }
+  }
 
   const moveX = isSprinting ? 0 : joyX;
   const moveZ = isSprinting ? -1 : joyZ;
