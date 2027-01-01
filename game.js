@@ -248,10 +248,9 @@ function loadCharacterModel(gender) {
       const anims = gltf.animations || [];
       const findClip = (word) => anims.find(a => a.name.toLowerCase().includes(word));
 
-      const idleClip = findClip('idle') || anims[0];
-      const walkClip = findClip('walk') || anims[1] || idleClip;
-      const runClip = findClip('run') || anims[2] || walkClip;
-
+            const idleClip = findClip('idle') || anims[1] || anims[2] || anims[0];
+      const walkClip = findClip('walk') || anims[0];
+      const runClip = findClip('run') || anims[2] || anims[0];
       if (idleClip) {
         actions.idle = mixer.clipAction(idleClip);
         actions.idle.play();
