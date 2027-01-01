@@ -206,7 +206,7 @@ function loadCharacterModel(gender) {
   activeAction = null;
 
   const prefix = gender === 'girl' ? 'girl' : 'boy';
-  const baseFile = `${prefix}_idle.glb?v=1450`;
+  const baseFile = `${prefix}_idle.glb?v=2000`;
 
   gltfLoader.load(baseFile, function (gltf) {
     humanModel = gltf.scene;
@@ -246,8 +246,6 @@ function loadCharacterModel(gender) {
     // দাঁড়ানো (Idle) অ্যানিমেশন সেট করা
           if (gender === 'boy') {
       const anims = gltf.animations || [];
-      // ফাইলের ভেতরের সব অ্যানিমেশনের নাম স্ক্রিনে দেখানো
-      showMsg('🎬 ক্লিপস: ' + anims.map((a, i) => i + ':' + a.name).join(' | '));
 
       // সাধারণত Meshy-তে সিলেক্ট করা অর্ডারে ক্লিপগুলো থাকে (0=Idle, 1=Run, 2=Walk অথবা 0=Walk, 1=Idle, 2=Run)
       const byName = (keys) => anims.find(a => keys.some(k => a.name.toLowerCase().includes(k)));
