@@ -660,47 +660,7 @@ function animate() {
   const moveX = isSprinting ? 0 : joyX;
   const moveZ = isSprinting ? -1 : joyZ;
   const isMoving = (moveX !== 0 || moveZ !== 0);
-
-     if (humanModel) {
-    const baseY = humanModel.userData.baseY || 0;
-    if (mixer) mixer.timeScale = 1.0;
-
-    if (currentGender === 'girl') {
-      humanModel.position.y = baseY;
-      humanModel.rotation.x = 0;
-      humanModel.rotation.z = 0;
-          } else {
-      const s = humanModel.scale.x;
-      humanModel.scale.y = s;
-      if (stance === 'prone') {
-        humanModel.position.y = 0.24;
-        humanModel.rotation.x = Math.PI / 2;
-      } else if (stance === 'crouch') {
-        humanModel.position.y = baseY - 0.72; // কোমর আরও নিচু করে বসা
-        humanModel.rotation.x = 0.18;
-      } else {
-        humanModel.position.y = baseY;
-        humanModel.rotation.x = 0;
-      }
-      humanModel.rotation.z = 0;
-      // বসা, শোয়া বা লাফানোর সময় Idle অ্যানিমেশনের বাড়তি হাত-পা নড়াচড়া বন্ধ রাখা
-      if (mixer) {
-        mixer.timeScale = (!isGrounded || stance === 'crouch' || stance === 'prone') ? 0 : 1.0;
-      }
-    }
-
-    if (!isGrounded) {
-      playAnim('jump');
-    } else if (stance === 'prone') {
-      playAnim('prone');
-    } else if (stance === 'crouch') {
-      playAnim('crouch');
-    } else if (isMoving) {
-      playAnim(isSprinting ? 'run' : 'walk');
-    } else {
-      playAnim('idle');
-    }
-  }   
+ 
 
   if (isMoving) {
     const angle = Math.atan2(moveX, moveZ) + camYaw;
