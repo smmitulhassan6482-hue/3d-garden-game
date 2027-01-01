@@ -206,7 +206,7 @@ function loadCharacterModel(gender) {
   activeAction = null;
 
   const prefix = gender === 'girl' ? 'girl' : 'boy';
-  const baseFile = `${prefix}_idle.glb?v=2500`;
+  const baseFile = `${prefix}_idle.glb?v=3200`;
 
   gltfLoader.load(baseFile, function (gltf) {
     humanModel = gltf.scene;
@@ -257,11 +257,10 @@ function loadCharacterModel(gender) {
     mixer = new THREE.AnimationMixer(humanModel);
 
     // দাঁড়ানো (Idle) অ্যানিমেশন সেট করা
-          if (gender === 'boy') {
+          if (gender !== 'girl') {
       const anims = gltf.animations || [];
-
-      // সাধারণত Meshy-তে সিলেক্ট করা অর্ডারে ক্লিপগুলো থাকে (0=Idle, 1=Run, 2=Walk অথবা 0=Walk, 1=Idle, 2=Run)
       const byName = (keys) => anims.find(a => keys.some(k => a.name.toLowerCase().includes(k)));
+
       const idleClip = byName(['idle', 'stand', 'breath']) || anims[0];
       const walkClip = byName(['walk']) || anims[2] || anims[1] || anims[0];
       const runClip = byName(['run', 'sprint', 'jog']) || anims[1] || anims[2] || walkClip;
@@ -272,12 +271,29 @@ function loadCharacterModel(gender) {
         activeAction = actions.idle;
       }
       if (walkClip) actions.walk = mixer.clipAction(walkClip);
-      if (runClip) {
-        actions.run = mixer.clipAction(runClip);
-        actions.jump = actions.run;
-      }
-    
-    } else {
+      if (runClip) actions.run = mixer.clipAction(runClip);
+
+      // ৬টি নতুন অ্যানিমেশন লোড করা
+      const extraFiles = {
+        jump: `${gender}_jump.glb?v=3200`,
+        crouch: `${gender}_crouch.glb?v=3200`,
+        crouchWalk: `${gender}_crouch_walk.glb?v=3200`,
+        prone: `${gender}_prone.glb?v=3200`,
+        proneWalk: `${gender}_prone_walk.glb?v=3200`,
+        punch: `${gender}_pounch.glb?v=3200`
+      };
+      Object.keys(extraFiles).forEach((key) => {
+        gltfLoader.load(extraFiles[key], (animGltf) => {
+          if (animGltf.animations && animGltf.animations.length > 0) {
+            actions[key] = mixer.clipAction(animGltf.animations[0]);
+            if (key === 'punch') {
+              actions[key].setLoop(THREE.LoopOnce);
+              actions[key].clampWhenFinished = true;
+            }
+          }
+        });
+      });
+    } else {    
       if (gltf.animations && gltf.animations.length > 0) {
         actions.idle = mixer.clipAction(gltf.animations[0]);
         actions.idle.play();
@@ -535,6 +551,8 @@ function toggleProne() {
 // ৫ নম্বর বাটন: হাত নাড়ানো ও কাজ করা (Seed, Water, Harvest)
 function doInteract() {
   armWaveTimer = 25;
+   window.isPunching = true;
+  setTimeout(() => { window.isPunching = false; }, 750);
   const p = getNearestPlot();
   if (!p) {
     showMsg('✋ হাত নাড়ছেন! কাজ করতে প্লটের কাছে যান।');
@@ -614,49 +632,29 @@ function animate() {
    
       const delta = clock.getDelta();
   if (mixer) mixer.update(delta);
-      if (humanModel && currentGender === 'boy' && humanModel.userData.bones) {
-    const b = humanModel.userData.bones;
-    const t = Date.now() * 0.01;
-    const isMovingNow = (joyX !== 0 || joyZ !== 0 || isSprinting);
+     if (humanModel) {
+    const baseY = humanModel.userData.baseY || 0;
+    humanModel.position.y = baseY;
+    humanModel.rotation.x = 0;
+    humanModel.rotation.z = 0;
+    humanModel.scale.y = humanModel.scale.x;
+    if (mixer) mixer.timeScale = 1.0;
 
-    if (!isGrounded) {
-      // লাফানোর সময় পা পেছনের দিকে বাঁকা এবং দুই হাত কনুইসহ ওপরে উঁচু
-      if (b.lThigh) b.lThigh.rotation.x = 0.65;
-      if (b.rThigh) b.rThigh.rotation.x = 0.95;
-      if (b.lCalf) b.lCalf.rotation.x = -1.35;
-      if (b.rCalf) b.rCalf.rotation.x = -1.65;
-      if (b.spine) b.spine.rotation.x = 0.2;
-      if (b.lArm) { b.lArm.rotation.x = -1.85; b.lArm.rotation.z = 0.45; }
-      if (b.rArm) { b.rArm.rotation.x = -1.85; b.rArm.rotation.z = -0.45; }
-      if (b.lForeArm) b.lForeArm.rotation.x = -0.85;
-      if (b.rForeArm) b.rForeArm.rotation.x = -0.85;
+    if (window.isPunching && actions.punch) {
+      playAnim('punch');
+    } else if (!isGrounded) {
+      playAnim('jump');
     } else if (stance === 'prone') {
-      // উপুড় হয়ে শুয়ে কনুইয়ে ভর দিয়ে দুই হাত সামনের দিকে বাঁকা করা
-      const crawl = isMovingNow ? Math.sin(t) * 0.2 : 0;
-      if (b.head) b.head.rotation.x = -0.65;
-      if (b.spine) b.spine.rotation.x = -0.25;
-      if (b.lArm) { b.lArm.rotation.x = -1.35 + crawl; b.lArm.rotation.z = 0.35; }
-      if (b.rArm) { b.rArm.rotation.x = -1.35 - crawl; b.rArm.rotation.z = -0.35; }
-      if (b.lForeArm) { b.lForeArm.rotation.x = -1.35; b.lForeArm.rotation.z = -0.45; }
-      if (b.rForeArm) { b.rForeArm.rotation.x = -1.35; b.rForeArm.rotation.z = 0.45; }
-      if (b.lThigh) { b.lThigh.rotation.x = 0; b.lThigh.rotation.z = 0; }
-      if (b.rThigh) { b.rThigh.rotation.x = 0; b.rThigh.rotation.z = 0; }
-      if (b.lCalf) b.lCalf.rotation.x = 0;
-      if (b.rCalf) b.rCalf.rotation.x = 0;
+      playAnim(isMoving && actions.proneWalk ? 'proneWalk' : 'prone');
     } else if (stance === 'crouch') {
-      // কোমর আরও নিচু করে ও হাঁটু ভাঁজ করে বসা
-      const step = isMovingNow ? Math.sin(t) * 0.18 : 0;
-      if (b.lThigh) b.lThigh.rotation.x = -1.45 + step;
-      if (b.rThigh) b.rThigh.rotation.x = -1.45 - step;
-      if (b.lCalf) b.lCalf.rotation.x = -1.85;
-      if (b.rCalf) b.rCalf.rotation.x = -1.85;
-      if (b.spine) b.spine.rotation.x = 0.42;
-      if (b.lArm) { b.lArm.rotation.x = -0.65; b.lArm.rotation.z = 0.2; }
-      if (b.rArm) { b.rArm.rotation.x = -0.65; b.rArm.rotation.z = -0.2; }
-      if (b.lForeArm) b.lForeArm.rotation.x = -0.75;
-      if (b.rForeArm) b.rForeArm.rotation.x = -0.75;
+      playAnim(isMoving && actions.crouchWalk ? 'crouchWalk' : 'crouch');
+    } else if (isMoving) {
+      playAnim(isSprinting ? 'run' : 'walk');
+    } else {
+      playAnim('idle');
     }
-  } 
+  }
+   
 
   const moveX = isSprinting ? 0 : joyX;
   const moveZ = isSprinting ? -1 : joyZ;
