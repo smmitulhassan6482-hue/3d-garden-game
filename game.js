@@ -611,10 +611,11 @@ function animate() {
       humanModel.position.y = baseY;
       humanModel.rotation.x = 0;
       humanModel.rotation.z = 0;
-    } else {
+        } else {
       humanModel.position.y = (stance === 'prone') ? 0.25 : (stance === 'crouch' ? baseY - 0.5 : baseY);
       humanModel.rotation.x = (stance === 'prone') ? Math.PI / 2 : (stance === 'crouch' ? 0.25 : 0);
       humanModel.rotation.z = 0;
+      if (mixer) mixer.timeScale = (isMoving || !isGrounded) ? 1.0 : 0;
     }
 
     if (!isGrounded) {
