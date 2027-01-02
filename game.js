@@ -255,11 +255,27 @@ function loadCharacterModel(gender) {
 
     player.add(humanModel);
     mixer = new THREE.AnimationMixer(humanModel);
+        const boneMap = {};
+    const cleanBone = (s) => s.toLowerCase().replace(/mixamorig[:_.]?/g, '').replace(/[^a-z0-9]/g, '');
+    humanModel.traverse((o) => { if (o.isBone) boneMap[cleanBone(o.name)] = o.name; });
+
+    const fixClip = (clip) => {
+      const c = clip.clone();
+      c.tracks = c.tracks.filter(t => !t.name.endsWith('.scale')).map(t => {
+        const dot = t.name.lastIndexOf('.');
+        const raw = t.name.slice(0, dot), prop = t.name.slice(dot);
+        const key = cleanBone(raw);
+        if (boneMap[key]) t.name = boneMap[key] + prop;
+        return t;
+      });
+      return c;
+    };
+
     mixer.addEventListener('finished', () => { activeEmote = null; });
     for (let n = 1; n <= 8; n++) {
       gltfLoader.load(`emote${n}.glb`, (res) => {
         if (res.animations?.[0]) {
-          const act = mixer.clipAction(res.animations[0]);
+          const act = mixer.clipAction(fixClip(res.animations[0]));
           act.setLoop(THREE.LoopOnce);
           act.clampWhenFinished = true;
           actions[`emote${n}`] = act;
