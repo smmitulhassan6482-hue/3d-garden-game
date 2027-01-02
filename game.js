@@ -206,7 +206,7 @@ function loadCharacterModel(gender) {
   activeAction = null;
 
   const prefix = gender === 'girl' ? 'girl' : 'boy';
-  const baseFile = `${prefix}_idle.glb?v=3300`;
+  const baseFile = `${prefix}_idle.glb?v=3400`;
 
   gltfLoader.load(baseFile, function (gltf) {
     humanModel = gltf.scene;
@@ -255,6 +255,17 @@ function loadCharacterModel(gender) {
 
     player.add(humanModel);
     mixer = new THREE.AnimationMixer(humanModel);
+    mixer.addEventListener('finished', () => { activeEmote = null; });
+    for (let n = 1; n <= 8; n++) {
+      gltfLoader.load(`emote${n}.glb`, (res) => {
+        if (res.animations?.[0]) {
+          const act = mixer.clipAction(res.animations[0]);
+          act.setLoop(THREE.LoopOnce);
+          act.clampWhenFinished = true;
+          actions[`emote${n}`] = act;
+        }
+      });
+    }
 
     // দাঁড়ানো (Idle) অ্যানিমেশন সেট করা
           if (gender !== 'girl') {
@@ -531,6 +542,15 @@ function doJump() {
     isGrounded = false;
   }
 }
+let activeEmote = null;
+function toggleEmoteRing() {
+  document.getElementById('emote-ring').classList.toggle('hidden');
+}
+function triggerEmote(id) {
+  if (!actions[id]) return;
+  activeEmote = id;
+  toggleEmoteRing();
+}
 
 // ৩ নম্বর বাটন: বসা (Crouch)
 function toggleCrouch() {
@@ -642,7 +662,10 @@ function animate() {
     humanModel.scale.y = humanModel.scale.x;
     if (mixer) mixer.timeScale = 1.0;
 
-    if (window.isPunching && actions.punch) {
+        if (moving || !isGrounded || stance !== 'stand') activeEmote = null;
+    if (activeEmote && actions[activeEmote]) {
+      playAnim(activeEmote);
+    } else if (window.isPunching && actions.punch) {
       playAnim('punch');
     } else if (!isGrounded) {
       playAnim('jump');
