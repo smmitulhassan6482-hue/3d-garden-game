@@ -255,40 +255,34 @@ function loadCharacterModel(gender) {
 
     player.add(humanModel);
     mixer = new THREE.AnimationMixer(humanModel);
-        // মেয়ে মডেলের আসল ট্র্যাক পাথ অনুকরণ করে ইমোট ফিক্স করা
+        // মেয়ে মডেলের আসল হাড়ের নাম বের করে স্মার্ট ম্যাপিং
+    const girlBones = [];
+    humanModel.traverse((o) => { if (o.isBone) girlBones.push(o.name); });
+
     const adaptClip = (clip, refClip) => {
       const c = clip.clone();
-      const refMap = {};
-      if (refClip) {
-        refClip.tracks.forEach(rt => {
-          const b = rt.name.split('.')[0].split('/').pop().replace(/mixamorig[:_.]?/gi, '').toLowerCase();
-          refMap[b] = rt.name.split('.')[0];
-        });
-      }
+      const refTracks = refClip ? refClip.tracks.map(t => t.name.split('.')[0]) : [];
+      const uniqueRef = [...new Set(refTracks)];
+      const clipNodes = [...new Set(c.tracks.map(t => t.name.split('.')[0]))];
+      
+      const nodeMap = {};
+      clipNodes.forEach((cn, idx) => {
+        const clean = cn.split('/').pop().replace(/mixamorig[:_.]?/gi, '').toLowerCase();
+        // ১. সরাসরি নাম মিললে
+        let match = uniqueRef.find(rn => rn.toLowerCase().endsWith(clean)) 
+                 || girlBones.find(gb => gb.toLowerCase().endsWith(clean));
+        // ২. নাম না মিললে ক্রম (Index) অনুযায়ী মিলানো
+        if (!match && uniqueRef[idx]) match = uniqueRef[idx];
+        if (match) nodeMap[cn] = match;
+      });
+
       c.tracks = c.tracks.filter(t => !t.name.endsWith('.scale')).map(t => {
         const dot = t.name.lastIndexOf('.');
-        const prop = t.name.slice(dot);
-        const key = t.name.slice(0, dot).split('/').pop().replace(/mixamorig[:_.]?/gi, '').toLowerCase();
-        if (refMap[key]) t.name = refMap[key] + prop;
+        const node = t.name.slice(0, dot), prop = t.name.slice(dot);
+        if (nodeMap[node]) t.name = nodeMap[node] + prop;
         return t;
       });
       return c;
-    };
-
-    mixer.addEventListener('finished', () => { activeEmote = null; });
-
-    const loadAllEmotes = (refClip) => {
-      for (let n = 1; n <= 8; n++) {
-        gltfLoader.load(`emote${n}.glb`, (res) => {
-          if (res.animations?.[0]) {
-            const fixed = gender === 'girl' ? adaptClip(res.animations[0], refClip) : res.animations[0];
-            const act = mixer.clipAction(fixed);
-            act.setLoop(THREE.LoopOnce);
-            act.clampWhenFinished = true;
-            actions[`emote${n}`] = act;
-          }
-        });
-      }
     };
 
     // দাঁড়ানো (Idle) অ্যানিমেশন সেট করা
