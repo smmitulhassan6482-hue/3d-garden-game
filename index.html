@@ -69,7 +69,21 @@
       <div class="slot" id="slot-water" onclick="selectTool('water')">💧<span id="hb-water">5</span></div>
       <div class="slot" id="slot-harvest" onclick="selectTool('harvest')">🧺</div>
     </div>
-
+<!-- Free Fire স্টাইল ৮ স্লটের Emote বাটন ও গোল রিং -->
+<div id="emote-wrapper">
+  <button id="btn-emote" class="circle-btn emote-main-btn" onclick="toggleEmoteRing()">😎</button>
+  <div id="emote-ring" class="hidden">
+    <button class="emote-slot" style="--angle: 0deg;" onclick="triggerEmote('emote1')">💃</button>
+    <button class="emote-slot" style="--angle: 45deg;" onclick="triggerEmote('emote2')">👋</button>
+    <button class="emote-slot" style="--angle: 90deg;" onclick="triggerEmote('emote3')">👏</button>
+    <button class="emote-slot" style="--angle: 135deg;" onclick="triggerEmote('emote4')">🕺</button>
+    <button class="emote-slot" style="--angle: 180deg;" onclick="triggerEmote('emote5')">🙌</button>
+    <button class="emote-slot" style="--angle: 225deg;" onclick="triggerEmote('emote6')">💪</button>
+    <button class="emote-slot" style="--angle: 270deg;" onclick="triggerEmote('emote7')">🎉</button>
+    <button class="emote-slot" style="--angle: 315deg;" onclick="triggerEmote('emote8')">🔥</button>
+  </div>
+</div>
+    
     <!-- ডানপাশের ২, ৩, ৪, ৫ নম্বর অ্যাকশন বাটন -->
     <div id="action-pad">
       <button id="btn-jump" class="circle-btn jump-btn" onclick="doJump()">⬆️</button>
