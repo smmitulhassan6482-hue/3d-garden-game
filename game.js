@@ -255,42 +255,45 @@ function loadCharacterModel(gender) {
 
     player.add(humanModel);
     mixer = new THREE.AnimationMixer(humanModel);
-        // মেয়ে ও ছেলে মডেলের আসল হাড়ের নাম ও প্রিফিক্স বের করা
-    const boneNames = [];
-    humanModel.traverse((o) => { if (o.isBone) boneNames.push(o.name); });
-    const sampleHip = boneNames.find(n => n.toLowerCase().includes('hips')) || '';
-    const prefix = sampleHip.replace(/hips$/i, ''); // যেমন 'mixamorig' বা 'mixamorig:'
-
-    const fixMixamoClip = (clip) => {
+        // মেয়ে মডেলের আসল ট্র্যাক পাথ অনুকরণ করে ইমোট ফিক্স করা
+    const adaptClip = (clip, refClip) => {
       const c = clip.clone();
+      const refMap = {};
+      if (refClip) {
+        refClip.tracks.forEach(rt => {
+          const b = rt.name.split('.')[0].split('/').pop().replace(/mixamorig[:_.]?/gi, '').toLowerCase();
+          refMap[b] = rt.name.split('.')[0];
+        });
+      }
       c.tracks = c.tracks.filter(t => !t.name.endsWith('.scale')).map(t => {
         const dot = t.name.lastIndexOf('.');
-        const nodePath = t.name.slice(0, dot);
         const prop = t.name.slice(dot);
-        // শেষের হাড়ের নাম আলাদা করে বর্তমান মডেলের প্রিফিক্স বসানো
-        const rawBone = nodePath.split(/[\/|.]/).pop().replace(/^mixamorig[:_]?/i, '');
-        const matched = boneNames.find(b => b.toLowerCase() === (prefix + rawBone).toLowerCase()) 
-                     || boneNames.find(b => b.toLowerCase().endsWith(rawBone.toLowerCase()));
-        if (matched) t.name = matched + prop;
+        const key = t.name.slice(0, dot).split('/').pop().replace(/mixamorig[:_.]?/gi, '').toLowerCase();
+        if (refMap[key]) t.name = refMap[key] + prop;
         return t;
       });
       return c;
     };
 
     mixer.addEventListener('finished', () => { activeEmote = null; });
-    for (let n = 1; n <= 8; n++) {
-      gltfLoader.load(`emote${n}.glb`, (res) => {
-        if (res.animations?.[0]) {
-          const act = mixer.clipAction(fixMixamoClip(res.animations[0]));
-          act.setLoop(THREE.LoopOnce);
-          act.clampWhenFinished = true;
-          actions[`emote${n}`] = act;
-        }
-      });
-    }
+
+    const loadAllEmotes = (refClip) => {
+      for (let n = 1; n <= 8; n++) {
+        gltfLoader.load(`emote${n}.glb`, (res) => {
+          if (res.animations?.[0]) {
+            const fixed = gender === 'girl' ? adaptClip(res.animations[0], refClip) : res.animations[0];
+            const act = mixer.clipAction(fixed);
+            act.setLoop(THREE.LoopOnce);
+            act.clampWhenFinished = true;
+            actions[`emote${n}`] = act;
+          }
+        });
+      }
+    };
 
     // দাঁড়ানো (Idle) অ্যানিমেশন সেট করা
           if (gender !== 'girl') {
+              loadAllEmotes(null);
       const anims = gltf.animations || [];
       const byName = (keys) => anims.find(a => keys.some(k => a.name.toLowerCase().includes(k)));
 
@@ -343,7 +346,8 @@ function loadCharacterModel(gender) {
         gltfLoader.load(animFiles[key], (animGltf) => {
           if (animGltf.animations && animGltf.animations.length > 0) {
             actions[key] = mixer.clipAction(animGltf.animations[0]);
-            }
+          if (key === 'walk') loadAllEmotes(animGltf.animations[0]);
+          }
         });
       });
     }
